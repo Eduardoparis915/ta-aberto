@@ -4,6 +4,7 @@ import '../domain/opening_hours.dart';
 import '../domain/place.dart';
 import '../domain/review.dart';
 import 'format.dart';
+import 'theme.dart';
 
 IconData iconFor(PlaceKind kind) {
   switch (kind) {
@@ -30,10 +31,36 @@ IconData iconFor(PlaceKind kind) {
   }
 }
 
-/// Aberto, fechado ou sem horario.
+/// O circulo colorido com o icone do tipo.
+class PlaceAvatar extends StatelessWidget {
+  final PlaceKind kind;
+  final double size;
+
+  const PlaceAvatar({super.key, required this.kind, this.size = 42});
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: KindColors.surface(kind, brightness),
+        borderRadius: BorderRadius.circular(size * 0.3),
+      ),
+      child: Icon(
+        iconFor(kind),
+        size: size * 0.5,
+        color: KindColors.foreground(kind, brightness),
+      ),
+    );
+  }
+}
+
+/// Aberto, fechado ou sem horário.
 ///
-/// A cor nunca vai sozinha: quem nao distingue verde de vermelho le a
-/// palavra, e o ponto colorido e so reforco.
+/// A cor nunca vai sozinha: quem não distingue verde de vermelho lê a
+/// palavra, e o ícone reforça de novo.
 class OpenBadge extends StatelessWidget {
   final OpenStatus status;
   final DateTime now;
@@ -48,27 +75,22 @@ class OpenBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final unknown = status.changesAt == null && !status.isOpen;
 
-    final Color fg;
-    final Color bg;
-    if (unknown) {
-      fg = scheme.onSurfaceVariant;
-      bg = scheme.surfaceContainerHighest;
-    } else if (status.isOpen) {
-      fg = const Color(0xFF0B5B36);
-      bg = const Color(0xFFD7F2E3);
-    } else {
-      fg = const Color(0xFF7A1F2B);
-      bg = const Color(0xFFFBE0E4);
-    }
+    final colors = unknown
+        ? StatusColors.unknown(brightness)
+        : (status.isOpen
+            ? StatusColors.open(brightness)
+            : StatusColors.closed(brightness));
 
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 10, vertical: compact ? 4 : 6),
+        horizontal: compact ? 9 : 12,
+        vertical: compact ? 5 : 8,
+      ),
       decoration: BoxDecoration(
-        color: bg,
+        color: colors.background,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -77,18 +99,19 @@ class OpenBadge extends StatelessWidget {
           Icon(
             unknown
                 ? Icons.help_outline
-                : (status.isOpen ? Icons.check_circle : Icons.cancel),
-            size: compact ? 14 : 16,
-            color: fg,
+                : (status.isOpen ? Icons.check_circle : Icons.schedule),
+            size: compact ? 13 : 16,
+            color: colors.foreground,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: compact ? 5 : 7),
           Flexible(
             child: Text(
               statusLine(status, now),
               style: TextStyle(
-                color: fg,
+                color: colors.foreground,
                 fontWeight: FontWeight.w600,
-                fontSize: compact ? 12 : 13,
+                fontSize: compact ? 12.5 : 14,
+                height: 1.1,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -99,7 +122,7 @@ class OpenBadge extends StatelessWidget {
   }
 }
 
-/// A marca dos lugares que vieram de demonstracao.
+/// A marca dos lugares que vieram de demonstração.
 class ExampleChip extends StatelessWidget {
   const ExampleChip({super.key});
 
@@ -107,25 +130,25 @@ class ExampleChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Text(
         'EXEMPLO',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 9.5,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-          color: scheme.onTertiaryContainer,
+          letterSpacing: 0.4,
+          color: scheme.onSurfaceVariant,
         ),
       ),
     );
   }
 }
 
-/// As estrelas de uma nota ja existente.
+/// As estrelas de uma nota já existente.
 class Stars extends StatelessWidget {
   final double value;
   final double size;
@@ -140,42 +163,50 @@ class Stars extends StatelessWidget {
       children: List.generate(Review.maxStars, (i) {
         final filled = value - i;
         final icon = filled >= 0.75
-            ? Icons.star
-            : (filled >= 0.25 ? Icons.star_half : Icons.star_border);
+            ? Icons.star_rounded
+            : (filled >= 0.25 ? Icons.star_half_rounded : Icons.star_outline_rounded);
         return Icon(icon, size: size, color: amber);
       }),
     );
   }
 }
 
-/// A nota do lugar, ou o convite para ser a primeira.
-class RatingLine extends StatelessWidget {
+/// Tipo e nota numa linha so, para o cartão não gastar três.
+class KindAndRating extends StatelessWidget {
+  final PlaceKind kind;
   final RatingSummary summary;
 
-  const RatingLine({super.key, required this.summary});
+  const KindAndRating({super.key, required this.kind, required this.summary});
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall;
-    if (!summary.hasRatings) {
-      return Text('Ainda sem avaliacoes', style: style);
-    }
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontSize: 12.5,
+    );
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Stars(value: summary.average, size: 14),
-        const SizedBox(width: 6),
-        Text(
-          '${summary.average.toStringAsFixed(1)} '
-          '(${summary.count} ${summary.count == 1 ? "avaliacao" : "avaliacoes"})',
-          style: style,
-        ),
+        Text(kind.label, style: muted),
+        Text('  ·  ', style: muted),
+        if (!summary.hasRatings)
+          Text('sem avaliações', style: muted)
+        else ...[
+          const Icon(Icons.star_rounded, size: 14, color: Color(0xFFE2A208)),
+          const SizedBox(width: 2),
+          Text(
+            '${summary.average.toStringAsFixed(1)} (${summary.count})',
+            style: muted?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
       ],
     );
   }
 }
 
-/// Uma tela sem conteudo, dizendo o que fazer em vez de ficar em branco.
+/// Uma tela sem conteúdo, dizendo o que fazer em vez de ficar em branco.
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -199,12 +230,22 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: scheme.outline),
-            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 32, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 18),
             Text(title,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,

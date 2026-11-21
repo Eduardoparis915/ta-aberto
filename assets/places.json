@@ -1,12 +1,12 @@
 {
-  "aviso": "Lugares de demonstracao. Nenhum destes estabelecimentos e real: os nomes, enderecos e telefones foram inventados para o app ter o que mostrar antes de voce cadastrar os de verdade. Todos vem marcados com \"exemplo\": true e a tela os identifica.",
+  "aviso": "Lugares de demonstracao. Nenhum destes estabelecimentos é real: os nomes, endereços e telefones foram inventados para o app ter o que mostrar antes de você cadastrar os de verdade. Todos vem marcados com \"exemplo\": true e a tela os identifica.",
   "cidades": [
     { "id": "palmas-pr", "nome": "Palmas", "uf": "PR" },
     { "id": "pato-branco-pr", "nome": "Pato Branco", "uf": "PR" },
     { "id": "curitiba-pr", "nome": "Curitiba", "uf": "PR" }
   ],
   "lugares": [
-    { "id": "ex-pal-01", "cidade": "palmas-pr", "nome": "Pizzaria Lua Cheia", "tipo": "pizzaria", "endereco": "Rua das Araucarias, 210 - Centro", "telefone": "(46) 0000-0001", "exemplo": true,
+    { "id": "ex-pal-01", "cidade": "palmas-pr", "nome": "Pizzaria Lua Cheia", "tipo": "pizzaria", "endereco": "Rua das Araucárias, 210 - Centro", "telefone": "(46) 0000-0001", "exemplo": true,
       "horarios": { "ter": ["18:00-23:30"], "qua": ["18:00-23:30"], "qui": ["18:00-23:30"], "sex": ["18:00-00:30"], "sab": ["18:00-00:30"], "dom": ["18:00-23:00"] } },
 
     { "id": "ex-pal-02", "cidade": "palmas-pr", "nome": "Bar do Tatu", "tipo": "bar", "endereco": "Rua do Campo, 88 - Centro", "telefone": "(46) 0000-0002", "exemplo": true,
@@ -21,16 +21,16 @@
     { "id": "ex-pal-05", "cidade": "palmas-pr", "nome": "Restaurante Panela de Barro", "tipo": "restaurante", "endereco": "Rua das Flores, 330", "telefone": "(46) 0000-0005", "exemplo": true,
       "horarios": { "seg": ["11:00-14:00", "18:00-22:00"], "ter": ["11:00-14:00", "18:00-22:00"], "qua": ["11:00-14:00", "18:00-22:00"], "qui": ["11:00-14:00", "18:00-22:00"], "sex": ["11:00-14:00", "18:00-22:00"], "sab": ["11:00-14:00"] } },
 
-    { "id": "ex-pal-06", "cidade": "palmas-pr", "nome": "Cafe Araucaria", "tipo": "cafe", "endereco": "Praca Central, 12", "telefone": "(46) 0000-0006", "exemplo": true,
+    { "id": "ex-pal-06", "cidade": "palmas-pr", "nome": "Café Araucária", "tipo": "cafe", "endereco": "Praça Central, 12", "telefone": "(46) 0000-0006", "exemplo": true,
       "horarios": { "seg": ["07:00-19:00"], "ter": ["07:00-19:00"], "qua": ["07:00-19:00"], "qui": ["07:00-19:00"], "sex": ["07:00-19:00"], "sab": ["08:00-13:00"] } },
 
     { "id": "ex-pal-07", "cidade": "palmas-pr", "nome": "Sorveteria Gelo Bom", "tipo": "sorveteria", "endereco": "Av. Principal, 540", "exemplo": true,
       "horarios": { "seg": ["13:00-22:00"], "ter": ["13:00-22:00"], "qua": ["13:00-22:00"], "qui": ["13:00-22:00"], "sex": ["13:00-23:00"], "sab": ["13:00-23:00"], "dom": ["13:00-22:00"] } },
 
-    { "id": "ex-pal-08", "cidade": "palmas-pr", "nome": "Mercado Boa Compra", "tipo": "mercado", "endereco": "Rua do Comercio, 77", "telefone": "(46) 0000-0008", "exemplo": true,
+    { "id": "ex-pal-08", "cidade": "palmas-pr", "nome": "Mercado Boa Compra", "tipo": "mercado", "endereco": "Rua do Comércio, 77", "telefone": "(46) 0000-0008", "exemplo": true,
       "horarios": { "seg": ["08:00-20:00"], "ter": ["08:00-20:00"], "qua": ["08:00-20:00"], "qui": ["08:00-20:00"], "sex": ["08:00-20:00"], "sab": ["08:00-20:00"], "dom": ["08:00-13:00"] } },
 
-    { "id": "ex-pal-09", "cidade": "palmas-pr", "nome": "Farmacia Vida Plena", "tipo": "farmacia", "endereco": "Av. Principal, 900", "telefone": "(46) 0000-0009", "exemplo": true,
+    { "id": "ex-pal-09", "cidade": "palmas-pr", "nome": "Farmácia Vida Plena", "tipo": "farmacia", "endereco": "Av. Principal, 900", "telefone": "(46) 0000-0009", "exemplo": true,
       "horarios": { "seg": ["00:00-00:00"], "ter": ["00:00-00:00"], "qua": ["00:00-00:00"], "qui": ["00:00-00:00"], "sex": ["00:00-00:00"], "sab": ["00:00-00:00"], "dom": ["00:00-00:00"] } },
 
     { "id": "ex-pal-10", "cidade": "palmas-pr", "nome": "Churrascaria Brasa Viva", "tipo": "restaurante", "endereco": "Rodovia de acesso, km 2", "telefone": "(46) 0000-0010", "exemplo": true,
@@ -42,7 +42,7 @@
     { "id": "ex-pal-12", "cidade": "palmas-pr", "nome": "Pastelaria Dona Chica", "tipo": "lanchonete", "endereco": "Mercado Municipal, box 4", "exemplo": true,
       "horarios": { "ter": ["10:00-19:00"], "qua": ["10:00-19:00"], "qui": ["10:00-19:00"], "sex": ["10:00-19:00"], "sab": ["08:00-14:00"] } },
 
-    { "id": "ex-pal-13", "cidade": "palmas-pr", "nome": "Acai do Parque", "tipo": "sorveteria", "endereco": "Rua do Parque, 60", "exemplo": true,
+    { "id": "ex-pal-13", "cidade": "palmas-pr", "nome": "Açaí do Parque", "tipo": "sorveteria", "endereco": "Rua do Parque, 60", "exemplo": true,
       "horarios": { "seg": ["14:00-22:00"], "ter": ["14:00-22:00"], "qua": ["14:00-22:00"], "qui": ["14:00-22:00"], "sex": ["14:00-23:00"], "sab": ["14:00-23:00"], "dom": ["14:00-22:00"] } },
 
     { "id": "ex-pal-14", "cidade": "palmas-pr", "nome": "Restaurante Sabor Caseiro", "tipo": "restaurante", "endereco": "Rua Tiradentes, 25", "telefone": "(46) 0000-0014", "exemplo": true,
@@ -54,7 +54,7 @@
     { "id": "ex-pat-01", "cidade": "pato-branco-pr", "nome": "Pizzaria Vento Sul", "tipo": "pizzaria", "endereco": "Rua Caramuru, 400", "exemplo": true,
       "horarios": { "ter": ["18:00-23:30"], "qua": ["18:00-23:30"], "qui": ["18:00-23:30"], "sex": ["18:00-00:30"], "sab": ["18:00-00:30"], "dom": ["18:00-23:00"] } },
 
-    { "id": "ex-pat-02", "cidade": "pato-branco-pr", "nome": "Cafeteria Grao Fino", "tipo": "cafe", "endereco": "Rua Xingu, 120", "exemplo": true,
+    { "id": "ex-pat-02", "cidade": "pato-branco-pr", "nome": "Cafeteria Grão Fino", "tipo": "cafe", "endereco": "Rua Xingu, 120", "exemplo": true,
       "horarios": { "seg": ["08:00-19:00"], "ter": ["08:00-19:00"], "qua": ["08:00-19:00"], "qui": ["08:00-19:00"], "sex": ["08:00-20:00"], "sab": ["09:00-14:00"] } },
 
     { "id": "ex-pat-03", "cidade": "pato-branco-pr", "nome": "Hamburgueria Brasa Urbana", "tipo": "lanchonete", "endereco": "Av. Tupi, 980", "exemplo": true,
@@ -63,13 +63,13 @@
     { "id": "ex-pat-04", "cidade": "pato-branco-pr", "nome": "Restaurante Mesa Farta", "tipo": "restaurante", "endereco": "Rua Itacolomi, 55", "exemplo": true,
       "horarios": { "seg": ["11:00-14:30"], "ter": ["11:00-14:30"], "qua": ["11:00-14:30"], "qui": ["11:00-14:30"], "sex": ["11:00-14:30"], "sab": ["11:00-14:30"], "dom": ["11:00-15:00"] } },
 
-    { "id": "ex-pat-05", "cidade": "pato-branco-pr", "nome": "Padaria Manha Clara", "tipo": "padaria", "endereco": "Rua Pedro Ramires, 32", "exemplo": true,
+    { "id": "ex-pat-05", "cidade": "pato-branco-pr", "nome": "Padaria Manhã Clara", "tipo": "padaria", "endereco": "Rua Pedro Ramires, 32", "exemplo": true,
       "horarios": { "seg": ["06:00-20:00"], "ter": ["06:00-20:00"], "qua": ["06:00-20:00"], "qui": ["06:00-20:00"], "sex": ["06:00-20:00"], "sab": ["06:00-20:00"], "dom": ["06:30-12:00"] } },
 
-    { "id": "ex-pat-06", "cidade": "pato-branco-pr", "nome": "Bar do Zeca", "tipo": "bar", "endereco": "Rua Parana, 700", "exemplo": true,
+    { "id": "ex-pat-06", "cidade": "pato-branco-pr", "nome": "Bar do Zeca", "tipo": "bar", "endereco": "Rua Paraná, 700", "exemplo": true,
       "horarios": { "qua": ["17:00-00:00"], "qui": ["17:00-00:00"], "sex": ["17:00-02:00"], "sab": ["17:00-02:00"] } },
 
-    { "id": "ex-cwb-01", "cidade": "curitiba-pr", "nome": "Bar Pinhao Preto", "tipo": "bar", "endereco": "Rua Trajano Reis, 150", "exemplo": true,
+    { "id": "ex-cwb-01", "cidade": "curitiba-pr", "nome": "Bar Pinhão Preto", "tipo": "bar", "endereco": "Rua Trajano Reis, 150", "exemplo": true,
       "horarios": { "ter": ["18:00-01:00"], "qua": ["18:00-01:00"], "qui": ["18:00-02:00"], "sex": ["18:00-03:00"], "sab": ["18:00-03:00"] } },
 
     { "id": "ex-cwb-02", "cidade": "curitiba-pr", "nome": "Cafeteria Nevoeiro", "tipo": "cafe", "endereco": "Al. Dr. Carlos de Carvalho, 800", "exemplo": true,
@@ -81,10 +81,10 @@
     { "id": "ex-cwb-04", "cidade": "curitiba-pr", "nome": "Pizzaria Luar do Pinhal", "tipo": "pizzaria", "endereco": "Av. Sete de Setembro, 3400", "exemplo": true,
       "horarios": { "ter": ["18:30-23:30"], "qua": ["18:30-23:30"], "qui": ["18:30-23:30"], "sex": ["18:30-01:00"], "sab": ["18:30-01:00"], "dom": ["18:30-23:00"] } },
 
-    { "id": "ex-cwb-05", "cidade": "curitiba-pr", "nome": "Padaria Pao do Dia", "tipo": "padaria", "endereco": "Rua Itupava, 500", "exemplo": true,
+    { "id": "ex-cwb-05", "cidade": "curitiba-pr", "nome": "Padaria Pão do Dia", "tipo": "padaria", "endereco": "Rua Itupava, 500", "exemplo": true,
       "horarios": { "seg": ["06:00-21:00"], "ter": ["06:00-21:00"], "qua": ["06:00-21:00"], "qui": ["06:00-21:00"], "sex": ["06:00-21:00"], "sab": ["06:00-21:00"], "dom": ["06:00-14:00"] } },
 
-    { "id": "ex-cwb-06", "cidade": "curitiba-pr", "nome": "Sorveteria Inverno Doce", "tipo": "sorveteria", "endereco": "Rua Comendador Araujo, 90", "exemplo": true,
+    { "id": "ex-cwb-06", "cidade": "curitiba-pr", "nome": "Sorveteria Inverno Doce", "tipo": "sorveteria", "endereco": "Rua Comendador Araújo, 90", "exemplo": true,
       "horarios": { "seg": ["12:00-22:00"], "ter": ["12:00-22:00"], "qua": ["12:00-22:00"], "qui": ["12:00-22:00"], "sex": ["12:00-23:00"], "sab": ["12:00-23:00"], "dom": ["13:00-21:00"] } }
   ]
 }

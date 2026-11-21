@@ -43,6 +43,16 @@ void main() {
         }),
       ),
       Place(
+        id: 'p4',
+        cityId: 'teste',
+        name: 'Açaí do Parque',
+        kind: PlaceKind.sorveteria,
+        address: 'Rua D, 4',
+        hours: OpeningHours.fromJson(const {
+          'ter': ['14:00-22:00'],
+        }),
+      ),
+      Place(
         id: 'p3',
         cityId: 'teste',
         name: 'Cafe Araucaria',
@@ -84,45 +94,55 @@ void main() {
   testWidgets('diz ate que horas o que esta aberto fica aberto',
       (tester) async {
     await pumpPage(tester, await buildState());
-    expect(find.text('Aberto ate as 18:00'), findsOneWidget);
+    expect(find.text('Aberto até às 18:00'), findsOneWidget);
   });
 
   testWidgets('diz quando o fechado abre de novo', (tester) async {
     await pumpPage(tester, await buildState());
-    expect(find.text('Fechado - abre sexta-feira as 18:00'), findsOneWidget);
+    expect(find.text('Fechado · abre sexta-feira às 18:00'), findsOneWidget);
   });
 
   testWidgets('nao inventa status para quem nao tem horario', (tester) async {
     await pumpPage(tester, await buildState());
-    expect(find.text('Horario nao cadastrado'), findsOneWidget);
+    expect(find.text('Horário não cadastrado'), findsOneWidget);
   });
 
   testWidgets('o contador conta so os abertos', (tester) async {
     await pumpPage(tester, await buildState());
-    expect(find.text('1 de 3 abertos'), findsOneWidget);
+    expect(find.text('1 de 4 abertos'), findsOneWidget);
   });
 
   testWidgets('o filtro "so abertos" esconde os fechados', (tester) async {
     final state = await buildState();
     await pumpPage(tester, state);
 
-    await tester.tap(find.text('So abertos agora'));
+    await tester.tap(find.text('Só abertos agora'));
     await tester.pumpAndSettle();
 
     expect(find.text('Padaria da Esquina'), findsOneWidget);
     expect(find.text('Bar da Noite'), findsNothing);
     expect(find.text('Cafe Araucaria'), findsNothing);
+    expect(find.text('Açaí do Parque'), findsNothing);
   });
 
-  testWidgets('a busca ignora acento', (tester) async {
-    final state = await buildState();
-    await pumpPage(tester, state);
+  testWidgets('buscar COM acento acha o nome escrito sem', (tester) async {
+    await pumpPage(tester, await buildState());
 
     await tester.enterText(find.byType(TextField).first, 'araucária');
     await tester.pumpAndSettle();
 
-    expect(find.text('Cafe Araucaria'), findsOneWidget,
-        reason: 'quem digita com acento tem que achar o nome sem acento');
+    expect(find.text('Cafe Araucaria'), findsOneWidget);
+    expect(find.text('Padaria da Esquina'), findsNothing);
+  });
+
+  testWidgets('buscar SEM acento acha o nome escrito com', (tester) async {
+    await pumpPage(tester, await buildState());
+
+    await tester.enterText(find.byType(TextField).first, 'acai');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Açaí do Parque'), findsOneWidget,
+        reason: 'ninguem acentua ao buscar no celular');
     expect(find.text('Padaria da Esquina'), findsNothing);
   });
 

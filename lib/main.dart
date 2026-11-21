@@ -6,6 +6,7 @@ import 'data/place_repository.dart';
 import 'data/review_repository.dart';
 import 'data/seed_data.dart';
 import 'ui/clock_ticker.dart';
+import 'ui/theme.dart';
 import 'ui/places_page.dart';
 
 Future<void> main() async {
@@ -34,41 +35,39 @@ Future<void> main() async {
 }
 
 class TaAbertoApp extends StatelessWidget {
-  final AppState state;
+  final AppState? state;
 
-  const TaAbertoApp({super.key, required this.state});
+  /// Usado so pelos retratos de tela: monta o mesmo tema em volta de uma
+  /// pagina qualquer, sem o relogio.
+  final Widget? child;
+  final Brightness? forcedBrightness;
+
+  const TaAbertoApp({super.key, required AppState this.state})
+      : child = null,
+        forcedBrightness = null;
+
+  const TaAbertoApp.forTest({
+    super.key,
+    required Widget this.child,
+    Brightness brightness = Brightness.light,
+  })  : state = null,
+        forcedBrightness = brightness;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1F7A4D),
-      brightness: Brightness.light,
-    );
     return MaterialApp(
-      title: 'Ta Aberto?',
+      title: 'Tá Aberto?',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: scheme,
-        useMaterial3: true,
-        cardTheme: CardThemeData(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: scheme.outlineVariant),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: forcedBrightness == Brightness.dark
+          ? ThemeMode.dark
+          : (forcedBrightness == Brightness.light ? ThemeMode.light : null),
+      home: child ??
+          ClockTicker(
+            state: state!,
+            child: PlacesPage(state: state!),
           ),
-        ),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1F7A4D),
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: ClockTicker(
-        state: state,
-        child: PlacesPage(state: state),
-      ),
     );
   }
 }

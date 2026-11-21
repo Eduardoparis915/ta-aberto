@@ -1,0 +1,6 @@
+tags:
+  golden:
+    description: >-
+      Retratos de tela. Comparam pixel a pixel e dependem da máquina que
+      renderiza, então ficam fora de `flutter test` comum
+      (--exclude-tags golden) e são regerados por tool/gerar_retratos.sh.

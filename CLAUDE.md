@@ -13,6 +13,7 @@ Flutter, sem servidor e sem conta. Tudo mora no aparelho.
 | Testes | `flutter test` |
 | Analise estatica | `flutter analyze` |
 | Build web | `flutter build web --release` |
+| Retratos de tela | `./tool/gerar_retratos.sh` |
 
 O Flutter nao esta no PATH por padrao:
 `export PATH="$HOME/development/flutter/bin:$PATH"`
@@ -33,6 +34,23 @@ errada e custou um download de 2GB a toa. Sonde com o SDK do Dart isolado
 
 iOS esta bloqueado nesta maquina: o Xcode que o Flutter atual pede exige
 macOS 13+. Android precisa do SDK instalado (~10GB). Web via Chrome funciona.
+
+## Ver a tela, em vez de imaginar
+
+`test/golden_test.dart` renderiza a lista (claro, escuro, celular, desktop) e
+o detalhe em PNG, dentro de `test/goldens/`. É o jeito de olhar o resultado
+sem abrir navegador — e de descobrir, por exemplo, que o app inteiro estava
+sem acento.
+
+- **Rode por `tool/gerar_retratos.sh`, nunca os quatro numa chamada só.**
+  Nesta máquina, o segundo retrato do mesmo arquivo nunca termina de assentar
+  e o teste trava até o timeout. Isolado, cada um leva ~2s. Tentei
+  `setSurfaceSize` sozinho e `view.physicalSize` sozinho; nenhum dos dois
+  resolveu, então a causa ainda é desconhecida e o script contorna.
+- **Eles comparam pixel a pixel**, então dependem da máquina. Ficam sob a tag
+  `golden` e o gate do dia a dia roda `flutter test --exclude-tags golden`.
+- **Um retrato que nunca falha não serve.** Troque uma cor em `theme.dart`,
+  rode sem `--update-goldens` e veja ficar vermelho antes de confiar nele.
 
 ## Decisoes de registro
 
@@ -76,6 +94,22 @@ macOS 13+. Android precisa do SDK instalado (~10GB). Web via Chrome funciona.
 
 ## Gotchas
 
+- **Todo `TextStyle` criado do zero precisa de `fontFamily: 'Roboto'`.** Sem
+  ele o texto cai na fonte padrão da plataforma, que nos retratos de tela é a
+  fonte de teste — e o título da AppBar e o rótulo dos botões saem como
+  retângulos pretos. Vale para `titleTextStyle`, `chipTheme.labelStyle` e o
+  `textStyle` dos botões.
+- **O Material 3 tinta toda superfície com a cor semente.** Com um verde, a
+  tela inteira ficava esverdeada e o cartão sumia no fundo. `AppTheme` fixa um
+  fundo neutro e deixa a cor para o que precisa ser visto: o estado de aberto
+  e o tipo do lugar.
+- **O título fica dentro da coluna centralizada, não numa `AppBar`.** Numa
+  janela larga a AppBar prende o título na borda esquerda enquanto a lista
+  está no meio, e os dois parecem de telas diferentes.
+- **Um lugar de 24 horas não pode dizer "aberto até às 00:00".** É verdade no
+  relógio e mentira na prática — lê-se como "vai fechar" justamente no lugar
+  que não fecha. `OpenStatus.allDay` existe só para isso.
+
 - **`library;` vem antes dos imports.** Um comentario de documentacao de
   arquivo seguido de `library;` depois de um `import` e erro de compilacao:
   *The library directive must appear before all other directives.*
@@ -83,6 +117,10 @@ macOS 13+. Android precisa do SDK instalado (~10GB). Web via Chrome funciona.
   esticada por um monitor inteiro fica ilegivel.
 - **Cor nunca vai sozinha.** O selo de aberto/fechado traz icone e palavra;
   quem nao distingue verde de vermelho le o texto.
+- **Texto em português leva acento.** O app nasceu inteiro sem — "Ta Aberto?",
+  "So abertos agora", "Ainda sem avaliacoes" — e lia como software quebrado
+  antes de qualquer discussão de layout. Os testes de widget comparam o texto
+  exato, então acentuar é mexer em `lib/` e em `test/` junto.
 - **Construido e nunca chamado e o erro barato de achar.** Antes de dizer que
   algo esta pronto, procure cada funcao publica de repositorio que nenhum
   codigo de `lib/` invoca. Nesta primeira leva havia quatro

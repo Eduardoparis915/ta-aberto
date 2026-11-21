@@ -50,8 +50,8 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
       builder: (ctx) => AlertDialog(
         title: Text('Apagar ${place.name}?'),
         content: const Text(
-          'O lugar sai da lista e as avaliacoes dele somem junto. '
-          'Isso nao tem como desfazer.',
+          'O lugar sai da lista e as avaliações dele somem junto. '
+          'Isso não tem como desfazer.',
         ),
         actions: [
           TextButton(
@@ -99,7 +99,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
             appBar: AppBar(),
             body: const EmptyState(
               icon: Icons.not_interested,
-              title: 'Lugar nao encontrado',
+              title: 'Lugar não encontrado',
               message: 'Ele pode ter sido apagado.',
             ),
           );
@@ -118,7 +118,6 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(place.name, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             tooltip: 'Editar',
@@ -140,28 +139,40 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    child: Icon(iconFor(place.kind), size: 26),
-                  ),
-                  const SizedBox(width: 12),
+                  PlaceAvatar(kind: place.kind, size: 54),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(place.kind.label,
-                            style: theme.textTheme.titleMedium),
-                        if (place.isExample) ...[
-                          const SizedBox(height: 4),
-                          const ExampleChip(),
-                        ],
+                        Text(
+                          place.name,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            height: 1.15,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Text(
+                              place.kind.label,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (place.isExample) ...[
+                              const SizedBox(width: 8),
+                              const ExampleChip(),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Align(
                 alignment: Alignment.centerLeft,
                 child: OpenBadge(status: status, now: now),
@@ -169,7 +180,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
               if (place.isExample) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Este lugar e inventado — serve so para o app ter o que '
+                  'Este lugar é inventado — serve só para o app ter o que '
                   'mostrar. Use "Editar" para trocar pelos dados de um lugar '
                   'de verdade.',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -178,26 +189,42 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                 ),
               ],
               const SizedBox(height: 20),
-              if (place.address.isNotEmpty)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.place_outlined),
-                  title: Text(place.address),
+              if (place.address.isNotEmpty || place.phone != null) ...[
+                Card(
+                  child: Column(
+                    children: [
+                      if (place.address.isNotEmpty)
+                        ListTile(
+                          leading: Icon(Icons.place_outlined,
+                              color: theme.colorScheme.onSurfaceVariant),
+                          title: Text(place.address),
+                          dense: true,
+                        ),
+                      if (place.address.isNotEmpty && place.phone != null)
+                        const Divider(height: 1),
+                      if (place.phone != null)
+                        ListTile(
+                          leading: Icon(Icons.phone_outlined,
+                              color: theme.colorScheme.onSurfaceVariant),
+                          title: Text(place.phone!),
+                          dense: true,
+                        ),
+                    ],
+                  ),
                 ),
-              if (place.phone != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.phone_outlined),
-                  title: Text(place.phone!),
-                ),
-              const SizedBox(height: 12),
-              Text('Horarios', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
+                const SizedBox(height: 24),
+              ],
+              Text('Horários',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
               _hoursTable(context, place, now),
               const SizedBox(height: 28),
               Row(
                 children: [
-                  Text('Avaliacoes', style: theme.textTheme.titleMedium),
+                  Text('Avaliações',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
                   const Spacer(),
                   FilledButton.tonalIcon(
                     onPressed: () => _review(place),
@@ -215,7 +242,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Ainda sem avaliacoes. O app nao traz nota de fabrica — '
+                    'Ainda sem avaliações. O app não traz nota de fábrica — '
                     'a primeira nota deste lugar vai ser a sua.',
                     style: theme.textTheme.bodyMedium,
                   ),
@@ -234,7 +261,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                         Stars(value: summary.average, size: 18),
                         Text(
                           '${summary.count} '
-                          '${summary.count == 1 ? "avaliacao" : "avaliacoes"}',
+                          '${summary.count == 1 ? "avaliação" : "avaliações"}',
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -261,17 +288,19 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Text(
-          'Nenhum horario cadastrado. Sem isso o app nao consegue dizer se '
-          'esta aberto.',
+          'Nenhum horário cadastrado. Sem isso o app não consegue dizer se '
+          'está aberto.',
         ),
       );
     }
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (final weekday in _week)
@@ -345,7 +374,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                 ),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'Apagar avaliacao',
+                  tooltip: 'Apagar avaliação',
                   iconSize: 18,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => state.removeReview(review.id),
@@ -416,7 +445,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
             controller: _comment,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: 'Comentario (opcional)',
+              labelText: 'Comentário (opcional)',
               border: OutlineInputBorder(),
             ),
           ),

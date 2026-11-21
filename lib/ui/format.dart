@@ -19,11 +19,11 @@ String clockFromMinutes(int minutes) {
 
 const Map<int, String> _long = {
   DateTime.monday: 'segunda-feira',
-  DateTime.tuesday: 'terca-feira',
+  DateTime.tuesday: 'terça-feira',
   DateTime.wednesday: 'quarta-feira',
   DateTime.thursday: 'quinta-feira',
   DateTime.friday: 'sexta-feira',
-  DateTime.saturday: 'sabado',
+  DateTime.saturday: 'sábado',
   DateTime.sunday: 'domingo',
 };
 
@@ -39,7 +39,7 @@ int daysBetween(DateTime from, DateTime to) {
 /// Como um turno aparece na tabela de horarios: `18:00 as 02:00`.
 String shiftLabel(TimeRange shift) {
   if (shift.duration >= minutesPerDay) return '24 horas';
-  return '${clockFromMinutes(shift.start)} as ${clockFromMinutes(shift.end)}';
+  return '${clockFromMinutes(shift.start)} às ${clockFromMinutes(shift.end)}';
 }
 
 /// Os turnos de um dia, ou o aviso de que o lugar nao abre nesse dia.
@@ -50,26 +50,27 @@ String dayLabel(List<TimeRange> shifts) {
 
 /// A frase principal do cartao.
 ///
-/// Exemplos: `Aberto ate as 18:00`, `Fechado - abre amanha as 09:00`,
-/// `Fechado - abre segunda-feira as 09:00`.
+/// Exemplos: `Aberto até às 18:00`, `Fechado · abre amanhã às 09:00`,
+/// `Fechado · abre segunda-feira às 09:00`.
 String statusLine(OpenStatus status, DateTime now) {
   final changesAt = status.changesAt;
 
   if (status.isOpen) {
+    if (status.allDay) return 'Aberto · 24 horas';
     if (changesAt == null) return 'Aberto';
     final days = daysBetween(now, changesAt);
-    // Um turno que vira a noite fecha "amanha" no calendario, mas quem le
+    // Um turno que vira a noite fecha "amanhã" no calendario, mas quem le
     // esta dentro da mesma noite — dizer o dia so confunde.
-    if (days <= 1) return 'Aberto ate as ${clock(changesAt)}';
-    return 'Aberto ate ${weekdayLong(changesAt.weekday)} as ${clock(changesAt)}';
+    if (days <= 1) return 'Aberto até às ${clock(changesAt)}';
+    return 'Aberto até ${weekdayLong(changesAt.weekday)} às ${clock(changesAt)}';
   }
 
-  if (changesAt == null) return 'Horario nao cadastrado';
+  if (changesAt == null) return 'Horário não cadastrado';
 
   final days = daysBetween(now, changesAt);
-  if (days == 0) return 'Fechado - abre as ${clock(changesAt)}';
-  if (days == 1) return 'Fechado - abre amanha as ${clock(changesAt)}';
-  return 'Fechado - abre ${weekdayLong(changesAt.weekday)} as ${clock(changesAt)}';
+  if (days == 0) return 'Fechado · abre às ${clock(changesAt)}';
+  if (days == 1) return 'Fechado · abre amanhã às ${clock(changesAt)}';
+  return 'Fechado · abre ${weekdayLong(changesAt.weekday)} às ${clock(changesAt)}';
 }
 
 const String _accented = 'aaaaaeeeeiiiiooooouuuucn';
@@ -77,8 +78,8 @@ const String _accents = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
 
 /// Tira acento e caixa para a busca.
 ///
-/// Quem procura "cafe" tem que achar "Cafe Araucaria" e quem digita "açai"
-/// tem que achar "Acai do Parque" — ninguem acentua ao buscar no celular.
+/// Quem procura "cafe" tem que achar "Café Araucária" e quem digita "açai"
+/// tem que achar "Açaí do Parque" — ninguem acentua ao buscar no celular.
 String deaccent(String text) {
   final out = StringBuffer();
   for (final ch in text.toLowerCase().split('')) {

@@ -74,10 +74,22 @@ class OpenStatus {
   final bool isOpen;
   final DateTime? changesAt;
 
-  const OpenStatus({required this.isOpen, required this.changesAt});
+  /// O turno em curso cobre o dia inteiro.
+  ///
+  /// Sem isto um lugar de 24 horas aparece como "aberto até às 00:00", que é
+  /// verdade no relógio e mentira na prática: lê-se como "está prestes a
+  /// fechar" justamente no lugar que nunca fecha.
+  final bool allDay;
+
+  const OpenStatus({
+    required this.isOpen,
+    required this.changesAt,
+    this.allDay = false,
+  });
 
   @override
-  String toString() => 'OpenStatus(isOpen: $isOpen, changesAt: $changesAt)';
+  String toString() =>
+      'OpenStatus(isOpen: $isOpen, changesAt: $changesAt, allDay: $allDay)';
 }
 
 /// As chaves usadas no JSON, na ordem em que a semana e lida.
@@ -146,12 +158,16 @@ class OpeningHours {
   List<TimeRange> shiftsOn(int weekday) =>
       byWeekday[weekday] ?? const <TimeRange>[];
 
-  bool isOpenAt(DateTime when) => _closingTimeAt(when) != null;
+  bool isOpenAt(DateTime when) => _activeShift(when) != null;
 
   OpenStatus statusAt(DateTime when) {
-    final closesAt = _closingTimeAt(when);
-    if (closesAt != null) {
-      return OpenStatus(isOpen: true, changesAt: closesAt);
+    final active = _activeShift(when);
+    if (active != null) {
+      return OpenStatus(
+        isOpen: true,
+        changesAt: active.closesAt,
+        allDay: active.shift.duration >= minutesPerDay,
+      );
     }
     if (isUnknown) {
       return const OpenStatus(isOpen: false, changesAt: null);
@@ -167,13 +183,13 @@ class OpeningHours {
   static DateTime _wallClock(DateTime day, int minutes) =>
       DateTime(day.year, day.month, day.day, 0, minutes);
 
-  /// Se [when] cai dentro de um turno, a hora em que esse turno fecha.
-  DateTime? _closingTimeAt(DateTime when) {
+  /// O turno que cobre [when], com a hora em que ele fecha.
+  ({TimeRange shift, DateTime closesAt})? _activeShift(DateTime when) {
     final minutes = when.hour * 60 + when.minute;
 
     for (final shift in shiftsOn(when.weekday)) {
       if (minutes >= shift.start && minutes < shift.end) {
-        return _wallClock(when, shift.end);
+        return (shift: shift, closesAt: _wallClock(when, shift.end));
       }
     }
 
@@ -184,7 +200,7 @@ class OpeningHours {
     for (final shift in shiftsOn(yesterday.weekday)) {
       if (!shift.crossesMidnight) continue;
       if (minutes + minutesPerDay < shift.end) {
-        return _wallClock(yesterday, shift.end);
+        return (shift: shift, closesAt: _wallClock(yesterday, shift.end));
       }
     }
 

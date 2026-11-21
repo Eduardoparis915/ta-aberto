@@ -10,7 +10,7 @@ enum PlaceKind {
   padaria('Padaria'),
   sorveteria('Sorveteria'),
   mercado('Mercado'),
-  farmacia('Farmacia'),
+  farmacia('Farmácia'),
   outro('Outro');
 
   final String label;

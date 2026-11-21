@@ -164,7 +164,7 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'O nome e obrigatorio'
+                      ? 'O nome é obrigatório'
                       : null,
                 ),
                 const SizedBox(height: 14),
@@ -199,7 +199,7 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
                 TextFormField(
                   controller: _address,
                   decoration: const InputDecoration(
-                    labelText: 'Endereco',
+                    labelText: 'Endereço',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -213,12 +213,12 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
                   ),
                 ),
                 const SizedBox(height: 26),
-                Text('Horarios', style: theme.textTheme.titleMedium),
+                Text('Horários', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 4),
                 Text(
                   'Toque em + para marcar a hora de abrir e a de fechar. '
                   'Se fechar for antes de abrir, o app entende que vira a '
-                  'noite — como um bar que fecha as 02:00.',
+                  'noite — como um bar que fecha às 02:00.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -236,8 +236,8 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
                     ),
                     child: Text(
                       'Este lugar veio marcado como EXEMPLO. Ao salvar, a '
-                      'marca sai — o app passa a trata-lo como um lugar real '
-                      'conferido por voce.',
+                      'marca sai — o app passa a tratá-lo como um lugar real '
+                      'conferido por você.',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -253,7 +253,7 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
           child: FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.check),
-            label: Text(_isEditing ? 'Salvar alteracoes' : 'Cadastrar lugar'),
+            label: Text(_isEditing ? 'Salvar alterações' : 'Cadastrar lugar'),
           ),
         ),
       ),
@@ -310,13 +310,13 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
                     ),
             ),
             IconButton(
-              tooltip: 'Adicionar horario',
+              tooltip: 'Adicionar horário',
               onPressed: () => _addShift(weekday),
               icon: const Icon(Icons.add_circle_outline),
             ),
             if (shifts.isNotEmpty)
               PopupMenuButton<String>(
-                tooltip: 'Copiar este horario',
+                tooltip: 'Copiar este horário',
                 icon: const Icon(Icons.copy_all_outlined, size: 20),
                 onSelected: (value) {
                   if (value == 'uteis') {
