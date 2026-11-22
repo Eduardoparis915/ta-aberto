@@ -14,7 +14,7 @@ Flutter, sem servidor e sem conta. Tudo mora no aparelho.
 | Analise estatica | `flutter analyze` |
 | Build web | `flutter build web --release` |
 | Retratos de tela | `./tool/gerar_retratos.sh` |
-| Ver num iPhone | `./tool/preview.sh --build` |
+| Ver num iPhone | `./tool/servir.sh --build` |
 
 O Flutter nao esta no PATH por padrao:
 `export PATH="$HOME/development/flutter/bin:$PATH"`
@@ -36,19 +36,40 @@ errada e custou um download de 2GB a toa. Sonde com o SDK do Dart isolado
 iOS esta bloqueado nesta maquina: o Xcode que o Flutter atual pede exige
 macOS 13+. Android precisa do SDK instalado (~10GB). Web via Chrome funciona.
 
-## Ver num iPhone
+## Ver num iPhone, dentro do Orca
 
-`./tool/preview.sh --build` compila, sobe um servidor local e abre o app
-dentro de um quadro de iPhone 14 (390×844 reais), numa janela encostada na
-metade direita da tela — para ficar ao lado do editor.
+`./tool/servir.sh --build` compila, serve e abre o app dentro de um quadro de
+iPhone 14 (390×844 reais) **como aba do próprio Orca**, ao lado do terminal —
+não numa janela do Chrome.
 
-- O quadro troca de aparelho (14, 14 Pro, Pro Max, SE) e força claro/escuro.
-  O tema vem por `?tema=claro|escuro` na URL, lido em `themeModeFromUrl()`;
-  sem o parâmetro vale a preferência do sistema.
-- **Não tem recarregamento automático.** Depois de mexer no código, rode
-  `flutter build web` e aperte ↻ no quadro.
-- O servidor sobe com `nohup ... & disown`. Sem isso ele fica preso como
-  processo filho e quem chamou o script nunca vê o script terminar.
+- A aba é criada por `orca tab create --url ...`. O Orca é o terminal desta
+  máquina (`TERM_PROGRAM=Orca`) e traz um navegador embutido com uma CLI para
+  agentes: `orca agent-context --json` lista os 242 comandos, e
+  `orca screenshot` devolve um PNG da aba — é assim que dá para conferir o
+  resultado sem pedir para alguém olhar a tela.
+- **O quadro se recarrega sozinho.** `servir.sh` grava `build/web/carimbo.txt`
+  a cada build e a página consulta esse arquivo a cada 2s. Rode o script uma
+  vez por sessão; depois basta `flutter build web` para a tela atualizar.
+- Troca de aparelho (14, 14 Pro, Pro Max, SE) e força claro/escuro. O tema vem
+  por `?tema=claro|escuro`, lido em `themeModeFromUrl()`; sem o parâmetro vale
+  a preferência do sistema.
+- O servidor sobe com `nohup ... & disown`. Sem isso fica preso como processo
+  filho e quem chamou o script nunca vê o script terminar.
+
+### Duas armadilhas que custaram caro
+
+- **O Flutter busca o CanvasKit em `gstatic.com`, não na pasta do build.** Os
+  ~20MB de `build/web/canvaskit/` ficam lá sem nunca serem usados. Funciona
+  enquanto houver internet e o domínio não for bloqueado — e falha com tela
+  branca onde for. `servir.sh` reescreve a chamada do loader para
+  `canvasKitBaseUrl:"canvaskit/"`, que também deixa o preview funcionar
+  offline. Para descobrir isso, sirva com log (`python3 -m http.server`
+  registra cada pedido) e veja o que o app realmente busca.
+- **`el.hidden` não esconde quem tem `display` declarado na classe.** A regra
+  do user-agent para `[hidden]` perde para `.carregando { display: grid }`, e
+  a tarja de "carregando" fica por cima do app para sempre — parece que o app
+  não subiu, quando ele está renderizando atrás. `tool/preview.html` declara
+  `[hidden] { display: none !important }`.
 
 ## Ver a tela, em vez de imaginar
 
