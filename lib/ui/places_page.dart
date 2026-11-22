@@ -108,9 +108,21 @@ class _PlacesPageState extends State<PlacesPage> {
   }
 
   Widget _build(BuildContext context) {
-    final places = state.visible;
+    final grupos = state.grouped;
     final ratings = state.ratings;
     final total = state.places.inCity(state.cityId).length;
+    final places = state.visible;
+
+    // Cabeçalho de seção e cartões numa lista só, para rolar junto.
+    final entradas = <Object>[];
+    if (grupos.abertos.isNotEmpty) {
+      entradas.add(_Secao('ABERTOS AGORA', grupos.abertos.length));
+      entradas.addAll(grupos.abertos);
+    }
+    if (grupos.fechados.isNotEmpty) {
+      entradas.add(_Secao('FECHADOS', grupos.fechados.length));
+      entradas.addAll(grupos.fechados);
+    }
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -130,33 +142,40 @@ class _PlacesPageState extends State<PlacesPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _titleBar(context),
-                _header(context, open: state.openCount, total: total),
+                _header(context, total: total),
                 if (state.exampleCount > 0) _exampleNotice(context),
                 const SizedBox(height: 4),
                 Expanded(
                   child: places.isEmpty
                       ? _empty(context, total)
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                          itemCount: places.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 2, 16, 100),
+                          itemCount: entradas.length,
                           itemBuilder: (context, i) {
-                            final place = places[i];
-                            return _PlaceCard(
-                              place: place,
-                              now: state.now,
-                              rating: ratings[place.id] ?? RatingSummary.none,
-                              onTap: () async {
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => PlaceDetailPage(
-                                      state: state,
-                                      placeId: place.id,
+                            final entrada = entradas[i];
+                            if (entrada is _Secao) {
+                              return _cabecalhoSecao(context, entrada,
+                                  primeiro: i == 0);
+                            }
+                            final place = entrada as Place;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _PlaceCard(
+                                place: place,
+                                now: state.now,
+                                rating: ratings[place.id] ?? RatingSummary.none,
+                                onTap: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PlaceDetailPage(
+                                        state: state,
+                                        placeId: place.id,
+                                      ),
                                     ),
-                                  ),
-                                );
-                                if (mounted) state.refreshNow();
-                              },
+                                  );
+                                  if (mounted) state.refreshNow();
+                                },
+                              ),
                             );
                           },
                         ),
@@ -205,7 +224,7 @@ class _PlacesPageState extends State<PlacesPage> {
     );
   }
 
-  Widget _header(BuildContext context, {required int open, required int total}) {
+  Widget _header(BuildContext context, {required int total}) {
     final theme = Theme.of(context);
     final cities = state.cities;
 
@@ -245,29 +264,31 @@ class _PlacesPageState extends State<PlacesPage> {
                   ),
                 ),
               const Spacer(),
-              if (total > 0)
-                Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                      text: '$open',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: open > 0
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    TextSpan(
-                      text: ' de $total abertos',
-                      style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                  ]),
-                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
+              FilterChip(
+                selected: state.onlyOpen,
+                onSelected: state.setOnlyOpen,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  Icons.bolt,
+                  size: 16,
+                  color: state.onlyOpen
+                      ? theme.colorScheme.onPrimary
+                      : theme.colorScheme.onSurfaceVariant,
                 ),
+                label: const Text('Só abertos agora'),
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight:
+                      state.onlyOpen ? FontWeight.w600 : FontWeight.w500,
+                  color: state.onlyOpen
+                      ? theme.colorScheme.onPrimary
+                      : theme.colorScheme.onSurface,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 9),
           TextField(
             controller: _search,
             onChanged: state.setQuery,
@@ -286,28 +307,37 @@ class _PlacesPageState extends State<PlacesPage> {
                     ),
             ),
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilterChip(
-              selected: state.onlyOpen,
-              onSelected: state.setOnlyOpen,
-              showCheckmark: false,
-              avatar: Icon(
-                Icons.bolt,
-                size: 17,
-                color: state.onlyOpen
-                    ? theme.colorScheme.onPrimary
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-              label: const Text('Só abertos agora'),
-              labelStyle: TextStyle(
-                fontSize: 13.5,
-                fontWeight: state.onlyOpen ? FontWeight.w600 : FontWeight.w500,
-                color: state.onlyOpen
-                    ? theme.colorScheme.onPrimary
-                    : theme.colorScheme.onSurface,
-              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cabecalhoSecao(BuildContext context, _Secao secao,
+      {required bool primeiro}) {
+    final theme = Theme.of(context);
+    final aberto = secao.titulo.startsWith('ABERTOS');
+    return Padding(
+      padding: EdgeInsets.only(top: primeiro ? 6 : 18, bottom: 8, left: 2),
+      child: Row(
+        children: [
+          // Um Text só, e não título e número separados: além de ler melhor,
+          // é o texto inteiro que os testes procuram.
+          Text(
+            '${secao.titulo} · ${secao.quantidade}',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: aberto
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Divider(
+              color: theme.colorScheme.outlineVariant,
+              height: 1,
             ),
           ),
         ],
@@ -327,8 +357,7 @@ class _PlacesPageState extends State<PlacesPage> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Os marcados EXEMPLO são inventados — cadastre os de verdade '
-              'no botão abaixo.',
+              'Os marcados EXEMPLO são lugares inventados.',
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 12,
                 color: theme.colorScheme.onSurfaceVariant,
@@ -373,6 +402,13 @@ class _PlacesPageState extends State<PlacesPage> {
   }
 }
 
+/// Um título de grupo dentro da lista.
+class _Secao {
+  final String titulo;
+  final int quantidade;
+  const _Secao(this.titulo, this.quantidade);
+}
+
 class _PlaceCard extends StatelessWidget {
   final Place place;
   final DateTime now;
@@ -396,7 +432,7 @@ class _PlaceCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -425,9 +461,9 @@ class _PlaceCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     KindAndRating(kind: place.kind, summary: rating),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 7),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: OpenBadge(status: status, now: now, compact: true),

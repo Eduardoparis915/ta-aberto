@@ -14,6 +14,7 @@ Flutter, sem servidor e sem conta. Tudo mora no aparelho.
 | Analise estatica | `flutter analyze` |
 | Build web | `flutter build web --release` |
 | Retratos de tela | `./tool/gerar_retratos.sh` |
+| Ver num iPhone | `./tool/preview.sh --build` |
 
 O Flutter nao esta no PATH por padrao:
 `export PATH="$HOME/development/flutter/bin:$PATH"`
@@ -34,6 +35,20 @@ errada e custou um download de 2GB a toa. Sonde com o SDK do Dart isolado
 
 iOS esta bloqueado nesta maquina: o Xcode que o Flutter atual pede exige
 macOS 13+. Android precisa do SDK instalado (~10GB). Web via Chrome funciona.
+
+## Ver num iPhone
+
+`./tool/preview.sh --build` compila, sobe um servidor local e abre o app
+dentro de um quadro de iPhone 14 (390×844 reais), numa janela encostada na
+metade direita da tela — para ficar ao lado do editor.
+
+- O quadro troca de aparelho (14, 14 Pro, Pro Max, SE) e força claro/escuro.
+  O tema vem por `?tema=claro|escuro` na URL, lido em `themeModeFromUrl()`;
+  sem o parâmetro vale a preferência do sistema.
+- **Não tem recarregamento automático.** Depois de mexer no código, rode
+  `flutter build web` e aperte ↻ no quadro.
+- O servidor sobe com `nohup ... & disown`. Sem isso ele fica preso como
+  processo filho e quem chamou o script nunca vê o script terminar.
 
 ## Ver a tela, em vez de imaginar
 
@@ -103,6 +118,10 @@ sem acento.
   tela inteira ficava esverdeada e o cartão sumia no fundo. `AppTheme` fixa um
   fundo neutro e deixa a cor para o que precisa ser visto: o estado de aberto
   e o tipo do lugar.
+- **A lista vem em dois grupos, "ABERTOS AGORA" e "FECHADOS".** Quinze
+  cartões iguais em fila obrigam a ler o selo de cada um para responder a
+  pergunta que dá nome ao app. O contador vive no título do grupo, onde
+  responde alguma coisa, e não solto no topo.
 - **O título fica dentro da coluna centralizada, não numa `AppBar`.** Numa
   janela larga a AppBar prende o título na borda esquerda enquanto a lista
   está no meio, e os dois parecem de telas diferentes.

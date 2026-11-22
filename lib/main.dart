@@ -34,6 +34,22 @@ Future<void> main() async {
   ));
 }
 
+/// O tema pedido pela URL, quando houver (`?tema=claro` ou `?tema=escuro`).
+///
+/// Existe para o quadro de visualização em `tool/preview.html` conseguir
+/// mostrar os dois temas lado a lado sem mexer na preferência do sistema.
+/// Fora da web, ou sem o parâmetro, vale o que o aparelho disser.
+ThemeMode themeModeFromUrl() {
+  switch (Uri.base.queryParameters['tema']) {
+    case 'claro':
+      return ThemeMode.light;
+    case 'escuro':
+      return ThemeMode.dark;
+    default:
+      return ThemeMode.system;
+  }
+}
+
 class TaAbertoApp extends StatelessWidget {
   final AppState? state;
 
@@ -62,7 +78,9 @@ class TaAbertoApp extends StatelessWidget {
       darkTheme: AppTheme.dark(),
       themeMode: forcedBrightness == Brightness.dark
           ? ThemeMode.dark
-          : (forcedBrightness == Brightness.light ? ThemeMode.light : null),
+          : (forcedBrightness == Brightness.light
+              ? ThemeMode.light
+              : themeModeFromUrl()),
       home: child ??
           ClockTicker(
             state: state!,

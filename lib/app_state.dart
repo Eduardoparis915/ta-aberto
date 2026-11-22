@@ -64,15 +64,23 @@ class AppState extends ChangeNotifier {
 
     if (_onlyOpen) {
       list = list.where((p) => p.isOpenAt(_now)).toList();
-    } else {
-      // Aberto primeiro: e a pergunta que o app responde.
-      list.sort((a, b) {
-        final byOpen = (b.isOpenAt(_now) ? 1 : 0) - (a.isOpenAt(_now) ? 1 : 0);
-        if (byOpen != 0) return byOpen;
-        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
     }
+    list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;
+  }
+
+  /// A lista partida em dois: o que está aberto e o que não está.
+  ///
+  /// A tela mostra os dois grupos com um título cada, em vez de uma fila
+  /// única ordenada. Quinze cartões iguais obrigam a ler o selo de cada um
+  /// para responder a pergunta que dá nome ao app.
+  ({List<Place> abertos, List<Place> fechados}) get grouped {
+    final abertos = <Place>[];
+    final fechados = <Place>[];
+    for (final place in visible) {
+      (place.isOpenAt(_now) ? abertos : fechados).add(place);
+    }
+    return (abertos: abertos, fechados: fechados);
   }
 
   int get openCount => places.inCity(_cityId).where((p) => p.isOpenAt(_now)).length;

@@ -84,6 +84,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+
   testWidgets('mostra os lugares da cidade', (tester) async {
     await pumpPage(tester, await buildState());
     expect(find.text('Padaria da Esquina'), findsOneWidget);
@@ -105,11 +106,6 @@ void main() {
   testWidgets('nao inventa status para quem nao tem horario', (tester) async {
     await pumpPage(tester, await buildState());
     expect(find.text('Horário não cadastrado'), findsOneWidget);
-  });
-
-  testWidgets('o contador conta so os abertos', (tester) async {
-    await pumpPage(tester, await buildState());
-    expect(find.text('1 de 4 abertos'), findsOneWidget);
   });
 
   testWidgets('o filtro "so abertos" esconde os fechados', (tester) async {
@@ -154,5 +150,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nada encontrado'), findsOneWidget);
+  });
+
+  // O agrupamento é o que faz a lista responder "o que está aberto" sem
+  // obrigar a ler o selo de cada cartão.
+
+  testWidgets('a lista vem partida em abertos e fechados', (tester) async {
+    await pumpPage(tester, await buildState());
+
+    expect(find.text('ABERTOS AGORA · 1'), findsOneWidget);
+    expect(find.text('FECHADOS · 3'), findsOneWidget);
+  });
+
+  testWidgets('com o filtro ligado não existe seção de fechados',
+      (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    await tester.tap(find.text('Só abertos agora'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ABERTOS AGORA · 1'), findsOneWidget);
+    expect(find.textContaining('FECHADOS'), findsNothing);
   });
 }

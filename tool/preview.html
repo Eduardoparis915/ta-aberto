@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tá Aberto? — no iPhone</title>
+<style>
+  /* Medidas reais do iPhone 14: 390x844 pontos, cantos de 47px. */
+  :root {
+    --tela-w: 390px;
+    --tela-h: 844px;
+    --raio: 47px;
+    --moldura: 11px;
+    --bg: #15171a;
+    --painel: #1e2126;
+    --borda: #2e3238;
+    --texto: #e8eaed;
+    --fraco: #9aa1a9;
+    --acento: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--texto);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    overflow: hidden;
+  }
+
+  header {
+    width: 100%; padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--borda);
+    background: var(--painel);
+  }
+  header .nome { font-weight: 700; letter-spacing: -.2px; margin-right: auto; }
+  header .nome small { font-weight: 400; color: var(--fraco); margin-left: 8px; }
+
+  button, select {
+    background: #272b31; color: var(--texto);
+    border: 1px solid var(--borda); border-radius: 8px;
+    padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button:hover, select:hover { background: #30353c; }
+  button.ativo { background: var(--acento); color: #06281a; border-color: var(--acento); font-weight: 600; }
+
+  .palco {
+    flex: 1; width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; min-height: 0;
+  }
+
+  .aparelho {
+    position: relative;
+    width: calc(var(--tela-w) + var(--moldura) * 2);
+    height: calc(var(--tela-h) + var(--moldura) * 2);
+    background: #0a0a0b;
+    border-radius: calc(var(--raio) + var(--moldura));
+    padding: var(--moldura);
+    box-shadow:
+      0 0 0 2px #35383d,
+      0 24px 60px rgba(0,0,0,.6),
+      0 2px 8px rgba(0,0,0,.4);
+    transform-origin: center center;
+    flex: none;
+  }
+
+  /* Botões laterais, só para dar a silhueta certa. */
+  .aparelho::before, .aparelho::after {
+    content: ""; position: absolute; background: #2a2d31; border-radius: 2px;
+  }
+  .aparelho::before { left: -3px; top: 180px; width: 3px; height: 62px;
+    box-shadow: 0 -74px 0 #2a2d31, 0 -140px 0 0 #2a2d31; }
+  .aparelho::after  { right: -3px; top: 200px; width: 3px; height: 96px; }
+
+  .tela {
+    position: relative; overflow: hidden;
+    width: var(--tela-w); height: var(--tela-h);
+    border-radius: var(--raio);
+    background: #fff;
+  }
+  .tela iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+  /* Recorte da câmera do iPhone 14 (notch, não ilha). */
+  .notch {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 157px; height: 31px; background: #0a0a0b;
+    border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;
+    pointer-events: none; z-index: 3;
+  }
+  .barra-inicio {
+    position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
+    width: 134px; height: 5px; border-radius: 3px;
+    background: rgba(0,0,0,.28); pointer-events: none; z-index: 3;
+  }
+  .tela.escuro .barra-inicio { background: rgba(255,255,255,.4); }
+
+  footer {
+    width: 100%; padding: 7px 14px; font-size: 12px; color: var(--fraco);
+    border-top: 1px solid var(--borda); background: var(--painel);
+    display: flex; gap: 14px; align-items: center;
+  }
+  footer .aviso { color: #fbbf24; }
+  kbd {
+    background: #272b31; border: 1px solid var(--borda); border-radius: 4px;
+    padding: 1px 5px; font-size: 11px; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="nome">Tá Aberto? <small id="modelo-nome">iPhone 14 · 390×844</small></span>
+    <select id="modelo" title="Aparelho">
+      <option value="390,844">iPhone 14</option>
+      <option value="393,852">iPhone 14 Pro</option>
+      <option value="430,932">iPhone 14 Pro Max</option>
+      <option value="375,667">iPhone SE</option>
+    </select>
+    <button id="btn-claro" class="ativo">Claro</button>
+    <button id="btn-escuro">Escuro</button>
+    <button id="btn-recarregar" title="Recarregar o app">↻ Recarregar</button>
+  </header>
+
+  <div class="palco" id="palco">
+    <div class="aparelho" id="aparelho">
+      <div class="tela" id="tela">
+        <iframe id="app" src="/?tema=claro" title="Tá Aberto?"></iframe>
+        <div class="notch"></div>
+        <div class="barra-inicio"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Recarregue depois de cada <code>flutter build web</code>.</span>
+    <span><kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>R</kbd> limpa o cache do navegador.</span>
+    <span class="aviso" id="aviso" hidden></span>
+  </footer>
+
+<script>
+  const palco = document.getElementById('palco');
+  const aparelho = document.getElementById('aparelho');
+  const tela = document.getElementById('tela');
+  const app = document.getElementById('app');
+  const raiz = document.documentElement;
+  let tema = 'claro';
+
+  // O aparelho tem tamanho fixo em pixels de verdade; se a janela for menor
+  // que ele, encolhe por escala em vez de cortar a tela.
+  function ajustarEscala() {
+    aparelho.style.transform = 'scale(1)';
+    const folgaY = palco.clientHeight - 32;
+    const folgaX = palco.clientWidth - 32;
+    const escala = Math.min(1, folgaY / aparelho.offsetHeight, folgaX / aparelho.offsetWidth);
+    aparelho.style.transform = `scale(${escala})`;
+    aparelho.style.marginBottom = `${-(1 - escala) * aparelho.offsetHeight}px`;
+  }
+
+  function trocarTema(novo) {
+    tema = novo;
+    document.getElementById('btn-claro').classList.toggle('ativo', novo === 'claro');
+    document.getElementById('btn-escuro').classList.toggle('ativo', novo === 'escuro');
+    tela.classList.toggle('escuro', novo === 'escuro');
+    tela.style.background = novo === 'escuro' ? '#121416' : '#fff';
+    app.src = `/?tema=${novo}&t=${Date.now()}`;
+  }
+
+  document.getElementById('btn-claro').onclick = () => trocarTema('claro');
+  document.getElementById('btn-escuro').onclick = () => trocarTema('escuro');
+  document.getElementById('btn-recarregar').onclick = () => {
+    app.src = `/?tema=${tema}&t=${Date.now()}`;
+  };
+
+  document.getElementById('modelo').onchange = (e) => {
+    const [w, h] = e.target.value.split(',');
+    raiz.style.setProperty('--tela-w', w + 'px');
+    raiz.style.setProperty('--tela-h', h + 'px');
+    document.getElementById('modelo-nome').textContent =
+      e.target.selectedOptions[0].textContent + ` · ${w}×${h}`;
+    requestAnimationFrame(ajustarEscala);
+  };
+
+  window.addEventListener('resize', ajustarEscala);
+  ajustarEscala();
+
+  // Um app que não sobe deixaria o quadro branco sem explicação.
+  app.addEventListener('load', () => { document.getElementById('aviso').hidden = true; });
+  setTimeout(() => {
+    try {
+      if (!app.contentWindow || app.contentWindow.length === undefined) throw 0;
+    } catch (e) {
+      const aviso = document.getElementById('aviso');
+      aviso.textContent = 'O app não respondeu — rode o build e o servidor.';
+      aviso.hidden = false;
+    }
+  }, 6000);
+</script>
+</body>
+</html>
