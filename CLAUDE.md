@@ -78,11 +78,18 @@ o detalhe em PNG, dentro de `test/goldens/`. É o jeito de olhar o resultado
 sem abrir navegador — e de descobrir, por exemplo, que o app inteiro estava
 sem acento.
 
-- **Rode por `tool/gerar_retratos.sh`, nunca os quatro numa chamada só.**
-  Nesta máquina, o segundo retrato do mesmo arquivo nunca termina de assentar
-  e o teste trava até o timeout. Isolado, cada um leva ~2s. Tentei
-  `setSurfaceSize` sozinho e `view.physicalSize` sozinho; nenhum dos dois
-  resolveu, então a causa ainda é desconhecida e o script contorna.
+- **`SeedData.load()` só pode ser chamado uma vez por arquivo de teste.**
+  Ela lê `assets/places.json` pelo `rootBundle`, e a segunda chamada no mesmo
+  arquivo **nunca retorna** — o teste trava até o timeout, sem mensagem. Era
+  isto que fazia o segundo retrato de tela pendurar a suíte; duas hipóteses
+  antes desta (conflito entre `setSurfaceSize` e `devicePixelRatio`, e depois
+  só `view.physicalSize`) estavam erradas. Guarde o resultado numa variável e
+  reuse: `seedCache ??= await SeedData.load()`. Com isso os cinco retratos
+  saem numa chamada só, em ~6s.
+- **Um teste que muda o tamanho da janela usa `setUpAll` para fixá-la no
+  maior tamanho** e recorta cada caso com `SizedBox` + `MediaQuery`
+  (`test/layout_site_test.dart`). Mexer em `view.physicalSize` dentro de cada
+  teste espalha as coordenadas medidas.
 - **Eles comparam pixel a pixel**, então dependem da máquina. Ficam sob a tag
   `golden` e o gate do dia a dia roda `flutter test --exclude-tags golden`.
 - **Um retrato que nunca falha não serve.** Troque uma cor em `theme.dart`,

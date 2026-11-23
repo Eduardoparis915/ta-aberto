@@ -50,6 +50,10 @@ Future<void> _loadFonts() async {
 void main() {
   setUpAll(_loadFonts);
 
+  // Uma leitura só do asset: uma segunda `SeedData.load()` no mesmo arquivo
+  // de teste nunca retorna, e era o que fazia o segundo retrato travar.
+  SeedData? seedCache;
+
   Future<AppState> buildState({List<Review> reviews = const []}) async {
     SharedPreferences.setMockInitialValues({
       if (reviews.isNotEmpty)
@@ -57,7 +61,7 @@ void main() {
 {"id":"${r.id}","lugar":"${r.placeId}","estrelas":${r.stars},"comentario":"${r.comment}","quando":"${r.createdAt.toIso8601String()}"}''').join(',')}]',
     });
     final store = await LocalStore.open();
-    final seed = await SeedData.load();
+    final seed = seedCache ??= await SeedData.load();
     return AppState(
       places: PlaceRepository(seed: seed, store: store),
       reviews: ReviewRepository(store),
