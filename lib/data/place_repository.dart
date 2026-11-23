@@ -1,5 +1,7 @@
 import '../domain/city.dart';
 import '../domain/place.dart';
+import '../domain/review.dart';
+import 'backup.dart';
 import 'local_store.dart';
 import 'seed_data.dart';
 
@@ -158,5 +160,41 @@ class PlaceRepository {
 
   Future<void> restoreExamples() async {
     await _store.writeStrings(_keyHidden, const []);
+  }
+
+  /// Tudo que foi cadastrado neste aparelho — sem os exemplos, que já vêm
+  /// com o app e voltariam duplicados na restauração.
+  Backup montarBackup(List<Review> avaliacoes) => Backup(
+        cidades: _minhasCidades(),
+        lugares: _mine(),
+        avaliacoes: avaliacoes,
+        favoritos: favorites(),
+        quando: DateTime.now(),
+      );
+
+  /// Junta uma cópia ao que já existe, sem apagar nada.
+  ///
+  /// Mesclar, e não substituir: quem restaura num aparelho que já tem
+  /// lugares não espera perdê-los. Ids iguais são o mesmo registro, e a
+  /// versão da cópia vence.
+  Future<({int lugares, int cidades})> restaurar(Backup copia) async {
+    final cidades = {for (final c in _minhasCidades()) c.id: c};
+    for (final c in copia.cidades) {
+      cidades[c.id] = c;
+    }
+    await _store.writeObjects(
+        _keyCities, cidades.values.map((c) => c.toJson()).toList());
+
+    final lugares = {for (final p in _mine()) p.id: p};
+    for (final p in copia.lugares) {
+      lugares[p.id] = p;
+    }
+    await _store.writeObjects(
+        _keyPlaces, lugares.values.map((p) => p.toJson()).toList());
+
+    final favoritos = favorites()..addAll(copia.favoritos);
+    await _store.writeStrings(_keyFavorites, favoritos.toList());
+
+    return (lugares: copia.lugares.length, cidades: copia.cidades.length);
   }
 }

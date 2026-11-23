@@ -70,8 +70,30 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
       ),
     );
     if (ok != true) return;
+
+    // Guarda o que vai sumir, para o "desfazer" ter o que devolver.
+    final avaliacoes = state.reviews.forPlace(place.id);
+    final eraFavorito = state.favoritos.contains(place.id);
+
     await state.removePlace(place.id);
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger.showSnackBar(SnackBar(
+      content: Text('${place.name} apagado.'),
+      duration: const Duration(seconds: 6),
+      action: SnackBarAction(
+        label: 'Desfazer',
+        onPressed: () async {
+          await state.savePlace(place);
+          for (final r in avaliacoes) {
+            await state.addReview(r);
+          }
+          if (eraFavorito) await state.alternarFavorito(place.id);
+        },
+      ),
+    ));
   }
 
   /// Uma ação que não acontece precisa dizer isso: num navegador sem app de

@@ -141,4 +141,11 @@ void main() {
         const Size(820, 640), 'lista-desktop.png');
   });
 
+  // O alvo é um site: um monitor comum é a primeira tela, não um caso raro.
+  testWidgets('site num monitor', (tester) async {
+    final state = await buildState();
+    await shoot(tester, PlacesPage(state: state), state,
+        const Size(1440, 900), 'site-monitor.png');
+  });
+
 }

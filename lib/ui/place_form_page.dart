@@ -136,7 +136,14 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
     );
 
     await widget.state.savePlace(place);
-    if (mounted) Navigator.of(context).pop(true);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop(true);
+    messenger.showSnackBar(SnackBar(
+      content: Text(_isEditing
+          ? '${place.name} atualizado.'
+          : '${place.name} cadastrado.'),
+    ));
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'data/backup.dart';
 import 'data/local_store.dart';
 import 'data/place_repository.dart';
 import 'data/review_repository.dart';
@@ -142,6 +143,13 @@ class AppState extends ChangeNotifier {
   Future<void> alternarFavorito(String placeId) async {
     await places.toggleFavorite(placeId);
     refreshNow();
+  }
+
+  Future<({int lugares, int cidades})> restaurarDe(Backup copia) async {
+    final resumo = await places.restaurar(copia);
+    await reviews.merge(copia.avaliacoes);
+    refreshNow();
+    return resumo;
   }
 
   Future<void> salvarCidade(City cidade) async {

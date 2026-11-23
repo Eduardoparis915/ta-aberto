@@ -37,6 +37,16 @@ class ReviewRepository {
     return grouped.map((id, list) => MapEntry(id, RatingSummary.of(list)));
   }
 
+  /// Junta avaliações de uma cópia às que já existem.
+  Future<void> merge(List<Review> vindas) async {
+    final porId = {for (final r in all()) r.id: r};
+    for (final r in vindas) {
+      porId[r.id] = r;
+    }
+    await _store.writeObjects(
+        _key, porId.values.map((r) => r.toJson()).toList());
+  }
+
   Future<void> add(Review review) async {
     final list = all()..add(review);
     await _store.writeObjects(_key, list.map((r) => r.toJson()).toList());

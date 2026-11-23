@@ -7,6 +7,7 @@ import '../domain/review.dart';
 import '../data/local_store.dart';
 import 'theme.dart';
 import 'place_detail_page.dart';
+import 'dados_page.dart';
 import 'place_form_page.dart';
 import 'widgets.dart';
 
@@ -235,6 +236,12 @@ class _PlacesPageState extends State<PlacesPage> {
           ),
           PopupMenuButton<String>(
             onSelected: (value) async {
+              if (value == 'dados') {
+                await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => DadosPage(state: state),
+                ));
+                if (mounted) state.refreshNow();
+              }
               if (value == 'apagar') await _confirmHideExamples();
               if (value == 'restaurar') {
                 await state.places.restoreExamples();
@@ -242,6 +249,11 @@ class _PlacesPageState extends State<PlacesPage> {
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'dados',
+                child: Text('Meus dados e cópia de segurança'),
+              ),
+              PopupMenuDivider(),
               PopupMenuItem(
                 value: 'apagar',
                 child: Text('Apagar lugares de exemplo'),
@@ -528,7 +540,13 @@ class _PlaceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final status = place.statusAt(now);
 
-    return Card(
+    // Um lugar fechado continua legível, mas não disputa atenção com os que
+    // estão abertos — que é a pergunta que trouxe a pessoa até aqui.
+    final apagado = !status.isOpen && status.changesAt != null;
+
+    return Opacity(
+      opacity: apagado ? 0.72 : 1,
+      child: Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -591,6 +609,7 @@ class _PlaceCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
