@@ -26,6 +26,7 @@ class AppState extends ChangeNotifier {
   String _cityId;
   bool _onlyOpen = false;
   String _query = '';
+  final Set<PlaceKind> _tipos = {};
   DateTime _now;
 
   AppState({
@@ -45,6 +46,18 @@ class AppState extends ChangeNotifier {
   List<City> get cities => places.cities();
   City? get city => places.cityById(_cityId);
 
+  Set<PlaceKind> get tipos => Set.unmodifiable(_tipos);
+  Set<String> get favoritos => places.favorites();
+
+  /// Os tipos que existem na cidade escolhida, na ordem do enum.
+  ///
+  /// Oferecer "Sorveteria" numa cidade sem nenhuma é um filtro que só pode
+  /// devolver lista vazia.
+  List<PlaceKind> get tiposDisponiveis {
+    final presentes = places.inCity(_cityId).map((p) => p.kind).toSet();
+    return PlaceKind.values.where(presentes.contains).toList();
+  }
+
   int get exampleCount =>
       places.inCity(_cityId).where((p) => p.isExample).length;
 
@@ -62,6 +75,10 @@ class AppState extends ChangeNotifier {
           .toList();
     }
 
+    if (_tipos.isNotEmpty) {
+      list = list.where((p) => _tipos.contains(p.kind)).toList();
+    }
+
     if (_onlyOpen) {
       list = list.where((p) => p.isOpenAt(_now)).toList();
     }
@@ -74,13 +91,20 @@ class AppState extends ChangeNotifier {
   /// A tela mostra os dois grupos com um título cada, em vez de uma fila
   /// única ordenada. Quinze cartões iguais obrigam a ler o selo de cada um
   /// para responder a pergunta que dá nome ao app.
-  ({List<Place> abertos, List<Place> fechados}) get grouped {
+  ({List<Place> favoritos, List<Place> abertos, List<Place> fechados})
+      get grouped {
+    final marcados = places.favorites();
+    final favs = <Place>[];
     final abertos = <Place>[];
     final fechados = <Place>[];
     for (final place in visible) {
-      (place.isOpenAt(_now) ? abertos : fechados).add(place);
+      if (marcados.contains(place.id)) {
+        favs.add(place);
+      } else {
+        (place.isOpenAt(_now) ? abertos : fechados).add(place);
+      }
     }
-    return (abertos: abertos, fechados: fechados);
+    return (favoritos: favs, abertos: abertos, fechados: fechados);
   }
 
   int get openCount => places.inCity(_cityId).where((p) => p.isOpenAt(_now)).length;
@@ -102,6 +126,27 @@ class AppState extends ChangeNotifier {
   void setQuery(String value) {
     _query = value;
     notifyListeners();
+  }
+
+  void alternarTipo(PlaceKind tipo) {
+    if (!_tipos.remove(tipo)) _tipos.add(tipo);
+    notifyListeners();
+  }
+
+  void limparTipos() {
+    if (_tipos.isEmpty) return;
+    _tipos.clear();
+    notifyListeners();
+  }
+
+  Future<void> alternarFavorito(String placeId) async {
+    await places.toggleFavorite(placeId);
+    refreshNow();
+  }
+
+  Future<void> salvarCidade(City cidade) async {
+    await places.saveCity(cidade);
+    refreshNow();
   }
 
   /// Recalcula o "agora" na hora, sem esperar o proximo tique.

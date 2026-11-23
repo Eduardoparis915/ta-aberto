@@ -11,6 +11,8 @@ import 'seed_data.dart';
 class PlaceRepository {
   static const String _keyPlaces = 'lugares_v1';
   static const String _keyHidden = 'ocultos_v1';
+  static const String _keyCities = 'cidades_v1';
+  static const String _keyFavorites = 'favoritos_v1';
 
   final SeedData _seed;
   final LocalStore _store;
@@ -19,13 +21,61 @@ class PlaceRepository {
       : _seed = seed,
         _store = store;
 
-  List<City> cities() => List.unmodifiable(_seed.cities);
+  List<City> _minhasCidades() => _store
+      .readObjects(_keyCities)
+      .map(City.fromJson)
+      .whereType<City>()
+      .toList();
+
+  /// As três que vêm com o app mais as que a pessoa cadastrou.
+  ///
+  /// Uma lista fixa de cidades é um teto escondido: quem mora fora das três
+  /// não tem o que fazer com o app.
+  List<City> cities() {
+    final todas = <String, City>{for (final c in _seed.cities) c.id: c};
+    for (final c in _minhasCidades()) {
+      todas[c.id] = c;
+    }
+    final lista = todas.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return List.unmodifiable(lista);
+  }
 
   City? cityById(String id) {
-    for (final c in _seed.cities) {
+    for (final c in cities()) {
       if (c.id == id) return c;
     }
     return null;
+  }
+
+  Future<void> saveCity(City cidade) async {
+    final minhas = _minhasCidades()..removeWhere((c) => c.id == cidade.id);
+    minhas.add(cidade);
+    await _store.writeObjects(_keyCities, minhas.map((c) => c.toJson()).toList());
+  }
+
+  /// Quantos lugares ainda apontam para esta cidade.
+  ///
+  /// Apagar uma cidade com lugares dentro deixaria cada um deles órfão,
+  /// invisível em qualquer lista e impossível de corrigir pela tela.
+  int placeCountIn(String cityId) => all().where((p) => p.cityId == cityId).length;
+
+  Future<bool> removeCity(String cityId) async {
+    if (placeCountIn(cityId) > 0) return false;
+    if (_seed.cities.any((c) => c.id == cityId)) return false;
+    final minhas = _minhasCidades()..removeWhere((c) => c.id == cityId);
+    await _store.writeObjects(_keyCities, minhas.map((c) => c.toJson()).toList());
+    return true;
+  }
+
+  Set<String> favorites() => _store.readStrings(_keyFavorites).toSet();
+
+  bool isFavorite(String placeId) => favorites().contains(placeId);
+
+  Future<void> toggleFavorite(String placeId) async {
+    final favoritos = favorites();
+    if (!favoritos.remove(placeId)) favoritos.add(placeId);
+    await _store.writeStrings(_keyFavorites, favoritos.toList());
   }
 
   List<Place> _mine() => _store
@@ -75,6 +125,12 @@ class PlaceRepository {
   }
 
   Future<void> remove(String placeId) async {
+    // Um favorito apontando para um lugar que não existe mais nunca mais
+    // sairia da lista por conta própria.
+    final favoritos = favorites();
+    if (favoritos.remove(placeId)) {
+      await _store.writeStrings(_keyFavorites, favoritos.toList());
+    }
     final mine = _mine();
     final had = mine.any((p) => p.id == placeId);
     if (had) {

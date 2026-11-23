@@ -194,19 +194,31 @@ class KindAndRating extends StatelessWidget {
       fontSize: 12.5,
     );
 
+    // A linha precisa ceder quando o nome do tipo e a contagem não cabem;
+    // sem isto ela estoura para a direita num cartão estreito.
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(kind.label, style: muted),
+        Flexible(
+          child: Text(kind.label,
+              style: muted, overflow: TextOverflow.ellipsis, softWrap: false),
+        ),
         Text('  ·  ', style: muted),
         if (!summary.hasRatings)
-          Text('sem avaliações', style: muted)
+          Flexible(
+            child: Text('sem avaliações',
+                style: muted, overflow: TextOverflow.ellipsis, softWrap: false),
+          )
         else ...[
           const Icon(Icons.star_rounded, size: 14, color: Color(0xFFE2A208)),
           const SizedBox(width: 2),
-          Text(
-            '${summary.average.toStringAsFixed(1)} (${summary.count})',
-            style: muted?.copyWith(fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              '${summary.average.toStringAsFixed(1)} (${summary.count})',
+              style: muted?.copyWith(fontWeight: FontWeight.w600),
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+            ),
           ),
         ],
       ],

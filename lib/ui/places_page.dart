@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../domain/place.dart';
+import '../domain/city.dart';
 import '../domain/review.dart';
+import '../data/local_store.dart';
+import 'theme.dart';
 import 'place_detail_page.dart';
 import 'place_form_page.dart';
 import 'widgets.dart';
@@ -66,11 +69,34 @@ class _PlacesPageState extends State<PlacesPage> {
                 title: Text(c.label),
                 onTap: () => Navigator.pop(ctx, c.id),
               ),
+            const Divider(height: 12),
+            ListTile(
+              leading: const Icon(Icons.add_location_alt_outlined),
+              title: const Text('Adicionar cidade'),
+              onTap: () => Navigator.pop(ctx, _novaCidade),
+            ),
           ],
         ),
       ),
     );
+    if (chosen == _novaCidade) {
+      await _cadastrarCidade();
+      return;
+    }
     if (chosen != null) await state.setCity(chosen);
+  }
+
+  /// Marcador para a opção "adicionar" dentro da mesma folha de escolha.
+  static const String _novaCidade = '\u0000nova';
+
+  Future<void> _cadastrarCidade() async {
+    final cidade = await showDialog<City>(
+      context: context,
+      builder: (_) => const _DialogoCidade(),
+    );
+    if (cidade == null) return;
+    await state.salvarCidade(cidade);
+    await state.setCity(cidade.id);
   }
 
   Future<void> _confirmHideExamples() async {
@@ -115,6 +141,10 @@ class _PlacesPageState extends State<PlacesPage> {
 
     // Cabeçalho de seção e cartões numa lista só, para rolar junto.
     final entradas = <Object>[];
+    if (grupos.favoritos.isNotEmpty) {
+      entradas.add(_Secao('FAVORITOS', grupos.favoritos.length));
+      entradas.addAll(grupos.favoritos);
+    }
     if (grupos.abertos.isNotEmpty) {
       entradas.add(_Secao('ABERTOS AGORA', grupos.abertos.length));
       entradas.addAll(grupos.abertos);
@@ -164,6 +194,9 @@ class _PlacesPageState extends State<PlacesPage> {
                                 place: place,
                                 now: state.now,
                                 rating: ratings[place.id] ?? RatingSummary.none,
+                                favorito: state.favoritos.contains(place.id),
+                                aoFavoritar: () =>
+                                    state.alternarFavorito(place.id),
                                 onTap: () async {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute(
@@ -236,34 +269,42 @@ class _PlacesPageState extends State<PlacesPage> {
           Row(
             children: [
               if (cities.isNotEmpty)
-                Material(
-                  color: theme.colorScheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(999),
-                  child: InkWell(
+                // O nome da cidade é o que pode crescer; numa tela estreita
+                // ele encurta em vez de empurrar o filtro para fora.
+                Flexible(
+                  child: Material(
+                    color: theme.colorScheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(999),
-                    onTap: _pickCity,
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.fromLTRB(12, 8, 10, 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.location_on,
-                              size: 17, color: theme.colorScheme.primary),
-                          const SizedBox(width: 6),
-                          Text(
-                            state.city?.label ?? 'Escolha a cidade',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 14.5),
-                          ),
-                          const SizedBox(width: 2),
-                          const Icon(Icons.expand_more, size: 18),
-                        ],
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: _pickCity,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.location_on,
+                                size: 17, color: theme.colorScheme.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                state.city?.label ?? 'Escolha a cidade',
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: false,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14.5),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.expand_more, size: 18),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              const Spacer(),
+              const SizedBox(width: 8),
               FilterChip(
                 selected: state.onlyOpen,
                 onSelected: state.setOnlyOpen,
@@ -307,7 +348,60 @@ class _PlacesPageState extends State<PlacesPage> {
                     ),
             ),
           ),
+          if (state.tiposDisponiveis.length > 1) ...[
+            const SizedBox(height: 10),
+            _filtroDeTipos(context),
+          ],
         ],
+      ),
+    );
+  }
+
+  /// Os tipos presentes na cidade, como chips que se somam.
+  ///
+  /// Marcar dois tipos mostra os dois — é o que a pessoa espera ao tocar em
+  /// "Pizzaria" e depois em "Lanchonete" com fome.
+  Widget _filtroDeTipos(BuildContext context) {
+    final theme = Theme.of(context);
+    final tipos = state.tiposDisponiveis;
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        itemCount: tipos.length + (state.tipos.isEmpty ? 0 : 1),
+        separatorBuilder: (_, _) => const SizedBox(width: 7),
+        itemBuilder: (context, i) {
+          if (i == tipos.length) {
+            return ActionChip(
+              onPressed: state.limparTipos,
+              avatar: const Icon(Icons.close, size: 15),
+              label: const Text('Limpar'),
+              labelStyle: const TextStyle(fontSize: 12.5),
+              visualDensity: VisualDensity.compact,
+            );
+          }
+          final tipo = tipos[i];
+          final marcado = state.tipos.contains(tipo);
+          final cor = KindColors.of(tipo);
+          return FilterChip(
+            selected: marcado,
+            onSelected: (_) => state.alternarTipo(tipo),
+            showCheckmark: false,
+            visualDensity: VisualDensity.compact,
+            selectedColor: cor.withValues(alpha: 0.16),
+            side: marcado ? BorderSide(color: cor, width: 1.3) : BorderSide.none,
+            avatar: Icon(iconFor(tipo),
+                size: 15,
+                color: marcado ? cor : theme.colorScheme.onSurfaceVariant),
+            label: Text(tipo.label),
+            labelStyle: TextStyle(
+              fontSize: 12.5,
+              fontWeight: marcado ? FontWeight.w600 : FontWeight.w500,
+              color: marcado ? cor : theme.colorScheme.onSurface,
+            ),
+          );
+        },
       ),
     );
   }
@@ -316,6 +410,7 @@ class _PlacesPageState extends State<PlacesPage> {
       {required bool primeiro}) {
     final theme = Theme.of(context);
     final aberto = secao.titulo.startsWith('ABERTOS');
+    final favorito = secao.titulo.startsWith('FAVORITOS');
     return Padding(
       padding: EdgeInsets.only(top: primeiro ? 6 : 18, bottom: 8, left: 2),
       child: Row(
@@ -328,9 +423,11 @@ class _PlacesPageState extends State<PlacesPage> {
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: aberto
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
+              color: favorito
+                  ? const Color(0xFFE2A208)
+                  : (aberto
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant),
             ),
           ),
           const SizedBox(width: 10),
@@ -413,13 +510,17 @@ class _PlaceCard extends StatelessWidget {
   final Place place;
   final DateTime now;
   final RatingSummary rating;
+  final bool favorito;
   final VoidCallback onTap;
+  final VoidCallback aoFavoritar;
 
   const _PlaceCard({
     required this.place,
     required this.now,
     required this.rating,
+    required this.favorito,
     required this.onTap,
+    required this.aoFavoritar,
   });
 
   @override
@@ -471,15 +572,107 @@ class _PlaceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Icon(Icons.chevron_right,
-                    size: 20, color: theme.colorScheme.outline),
+              IconButton(
+                onPressed: aoFavoritar,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                // O alvo de toque padrão é 48x48 e rouba a largura do nome
+                // num cartão de celular.
+                constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                tooltip: favorito ? 'Tirar dos favoritos' : 'Favoritar',
+                icon: Icon(
+                  favorito ? Icons.favorite : Icons.favorite_border,
+                  size: 19,
+                  color: favorito
+                      ? const Color(0xFFE2456B)
+                      : theme.colorScheme.outline,
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Cadastro de uma cidade nova.
+class _DialogoCidade extends StatefulWidget {
+  const _DialogoCidade();
+
+  @override
+  State<_DialogoCidade> createState() => _DialogoCidadeState();
+}
+
+class _DialogoCidadeState extends State<_DialogoCidade> {
+  final _nome = TextEditingController();
+  final _uf = TextEditingController();
+  String? _erro;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _uf.dispose();
+    super.dispose();
+  }
+
+  void _salvar() {
+    final nome = _nome.text.trim();
+    final uf = _uf.text.trim().toUpperCase();
+    if (nome.isEmpty) {
+      setState(() => _erro = 'Escreva o nome da cidade.');
+      return;
+    }
+    if (uf.length != 2) {
+      setState(() => _erro = 'O estado tem duas letras, como PR.');
+      return;
+    }
+    Navigator.pop(
+      context,
+      City(id: IdGenerator.next('cid'), name: nome, uf: uf),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Adicionar cidade'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nome,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Cidade',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _uf,
+            maxLength: 2,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: 'Estado',
+              hintText: 'PR',
+              counterText: '',
+              errorText: _erro,
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _salvar(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _salvar, child: const Text('Adicionar')),
+      ],
     );
   }
 }

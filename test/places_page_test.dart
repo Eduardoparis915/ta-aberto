@@ -80,6 +80,15 @@ void main() {
 
   Future<void> pumpPage(WidgetTester tester, AppState state) async {
     addTearDown(state.dispose);
+    // Um celular alto de verdade. Na tela padrão de teste (800x600) a lista
+    // mal cabe, e um item fora da área visível reprova um teste sobre o que
+    // a tela mostra, não sobre o que ela faz.
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(420, 1400);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
     await tester.pumpWidget(MaterialApp(home: PlacesPage(state: state)));
     await tester.pumpAndSettle();
   }
@@ -172,5 +181,102 @@ void main() {
 
     expect(find.text('ABERTOS AGORA · 1'), findsOneWidget);
     expect(find.textContaining('FECHADOS'), findsNothing);
+  });
+
+  testWidgets('favoritar move o lugar para uma seção própria no topo',
+      (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    expect(find.textContaining('FAVORITOS'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('FAVORITOS · 1'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+  });
+
+  testWidgets('o favorito sai junto quando o lugar é apagado', (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.pumpAndSettle();
+    expect(find.text('FAVORITOS · 1'), findsOneWidget);
+
+    await state.removePlace(state.grouped.favoritos.single.id);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('FAVORITOS'), findsNothing,
+        reason: 'um favorito apontando para o nada nunca sairia da lista');
+  });
+
+  testWidgets('o filtro de tipo deixa só o tipo marcado', (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    state.alternarTipo(PlaceKind.bar);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bar da Noite'), findsOneWidget);
+    expect(find.text('Padaria da Esquina'), findsNothing);
+    expect(find.text('Açaí do Parque'), findsNothing);
+  });
+
+  testWidgets('dois tipos marcados mostram os dois', (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    state.alternarTipo(PlaceKind.bar);
+    state.alternarTipo(PlaceKind.padaria);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bar da Noite'), findsOneWidget);
+    expect(find.text('Padaria da Esquina'), findsOneWidget);
+    expect(find.text('Açaí do Parque'), findsNothing);
+  });
+
+  testWidgets('só oferece tipos que existem na cidade', (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    expect(state.tiposDisponiveis, contains(PlaceKind.bar));
+    expect(state.tiposDisponiveis, isNot(contains(PlaceKind.farmacia)),
+        reason: 'um filtro que só pode devolver lista vazia não serve');
+  });
+
+  testWidgets('uma cidade nova entra na lista e pode receber lugares',
+      (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    await state.salvarCidade(
+        const City(id: 'nova', name: 'Clevelândia', uf: 'PR'));
+    await state.setCity('nova');
+    await tester.pumpAndSettle();
+
+    expect(state.cities.map((c) => c.id), contains('nova'));
+    expect(find.text('Nenhum lugar nesta cidade'), findsOneWidget);
+  });
+
+  testWidgets('não apaga cidade que ainda tem lugares', (tester) async {
+    final state = await buildState();
+    await pumpPage(tester, state);
+
+    await state.salvarCidade(const City(id: 'nova', name: 'Nova', uf: 'PR'));
+    expect(await state.places.removeCity('nova'), isTrue);
+
+    await state.salvarCidade(const City(id: 'nova2', name: 'Nova2', uf: 'PR'));
+    await state.savePlace(Place(
+      id: 'x1',
+      cityId: 'nova2',
+      name: 'Lugar',
+      kind: PlaceKind.outro,
+      address: '',
+      hours: OpeningHours.empty,
+    ));
+    expect(await state.places.removeCity('nova2'), isFalse,
+        reason: 'apagar a cidade deixaria o lugar órfão e invisível');
   });
 }
