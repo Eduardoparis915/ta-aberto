@@ -76,13 +76,8 @@ class OpenBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final unknown = status.changesAt == null && !status.isOpen;
-
-    final colors = unknown
-        ? StatusColors.unknown(brightness)
-        : (status.isOpen
-            ? StatusColors.open(brightness)
-            : StatusColors.closed(brightness));
+    final tone = toneFor(status, now);
+    final colors = StatusColors.forTone(tone, brightness);
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -97,9 +92,7 @@ class OpenBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            unknown
-                ? Icons.help_outline
-                : (status.isOpen ? Icons.check_circle : Icons.schedule),
+            _iconeDoTom(tone),
             size: compact ? 13 : 16,
             color: colors.foreground,
           ),
@@ -119,6 +112,21 @@ class OpenBadge extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+IconData _iconeDoTom(StatusTone tone) {
+  switch (tone) {
+    case StatusTone.aberto:
+      return Icons.check_circle;
+    case StatusTone.fechandoEmBreve:
+      return Icons.hourglass_bottom;
+    case StatusTone.abrindoEmBreve:
+      return Icons.update;
+    case StatusTone.fechado:
+      return Icons.schedule;
+    case StatusTone.desconhecido:
+      return Icons.help_outline;
   }
 }
 

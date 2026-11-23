@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data/local_store.dart';
 import '../domain/place.dart';
+import 'acoes.dart';
 import '../domain/review.dart';
 import 'format.dart';
 import 'place_form_page.dart';
@@ -71,6 +72,26 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
     if (ok != true) return;
     await state.removePlace(place.id);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Uma ação que não acontece precisa dizer isso: num navegador sem app de
+  /// telefone, o `tel:` simplesmente não vai a lugar nenhum.
+  Future<void> _ligar(Place place) async {
+    final ok = await Acoes.ligar(place.phone!);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Não consegui abrir o telefone. ${place.phone}'),
+      ));
+    }
+  }
+
+  Future<void> _mapa(Place place) async {
+    final ok = await Acoes.verNoMapa(place, state.places.cityById(place.cityId));
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não consegui abrir o mapa.')),
+      );
+    }
   }
 
   Future<void> _review(Place place) async {
@@ -189,31 +210,51 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                 ),
               ],
               const SizedBox(height: 20),
-              if (place.address.isNotEmpty || place.phone != null) ...[
-                Card(
-                  child: Column(
+              if (place.phone != null || place.address.isNotEmpty) ...[
+                Row(
+                  spacing: 10,
+                  children: [
+                    if (place.phone != null)
+                      BotaoAcao(
+                        icone: Icons.phone_outlined,
+                        rotulo: 'Ligar',
+                        aoTocar: () => _ligar(place),
+                      ),
+                    BotaoAcao(
+                      icone: Icons.map_outlined,
+                      rotulo: 'Ver no mapa',
+                      aoTocar: () => _mapa(place),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (place.address.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (place.address.isNotEmpty)
-                        ListTile(
-                          leading: Icon(Icons.place_outlined,
-                              color: theme.colorScheme.onSurfaceVariant),
-                          title: Text(place.address),
-                          dense: true,
-                        ),
-                      if (place.address.isNotEmpty && place.phone != null)
-                        const Divider(height: 1),
-                      if (place.phone != null)
-                        ListTile(
-                          leading: Icon(Icons.phone_outlined,
-                              color: theme.colorScheme.onSurfaceVariant),
-                          title: Text(place.phone!),
-                          dense: true,
-                        ),
+                      Icon(Icons.place_outlined,
+                          size: 17, color: theme.colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(place.address,
+                            style: theme.textTheme.bodyMedium),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
-              ],
+              if (place.phone != null)
+                Row(
+                  children: [
+                    Icon(Icons.phone_outlined,
+                        size: 17, color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 8),
+                    Text(place.phone!, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              const SizedBox(height: 24),
               Text('Horários',
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700)),

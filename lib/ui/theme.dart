@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/place.dart';
+import 'format.dart';
 
 /// As cores e o tema do app, num lugar so.
 ///
@@ -173,4 +174,30 @@ class StatusColors {
   static StatusColors unknown(Brightness b) => b == Brightness.dark
       ? const StatusColors(Color(0xFF26292D), Color(0xFF9BA3AB))
       : const StatusColors(Color(0xFFEDEFF2), Color(0xFF5B6470));
+
+  /// Está aberto, mas acaba logo. Âmbar: nem o verde de "pode ir com calma",
+  /// nem o vermelho de "não adianta".
+  static StatusColors closingSoon(Brightness b) => b == Brightness.dark
+      ? const StatusColors(Color(0xFF3B2E10), Color(0xFFFBBF24))
+      : const StatusColors(Color(0xFFFEF3C7), Color(0xFF92400E));
+
+  /// Fechado, mas abre já.
+  static StatusColors openingSoon(Brightness b) => b == Brightness.dark
+      ? const StatusColors(Color(0xFF16243D), Color(0xFF93C5FD))
+      : const StatusColors(Color(0xFFDBEAFE), Color(0xFF1D4ED8));
+
+  static StatusColors forTone(StatusTone tone, Brightness b) {
+    switch (tone) {
+      case StatusTone.aberto:
+        return open(b);
+      case StatusTone.fechandoEmBreve:
+        return closingSoon(b);
+      case StatusTone.abrindoEmBreve:
+        return openingSoon(b);
+      case StatusTone.fechado:
+        return closed(b);
+      case StatusTone.desconhecido:
+        return unknown(b);
+    }
+  }
 }

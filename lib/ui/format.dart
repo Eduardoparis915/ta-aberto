@@ -48,6 +48,38 @@ String dayLabel(List<TimeRange> shifts) {
   return shifts.map(shiftLabel).join(' e ');
 }
 
+/// A partir de quantos minutos a contagem regressiva deixa de ajudar.
+///
+/// Acima disso "fecha em 97 min" dá mais trabalho de interpretar que a hora
+/// do fechamento.
+const int minutosDeAviso = 60;
+
+/// O estado do lugar, para a cor do selo.
+///
+/// "Vai fechar em 10 minutos" não é a mesma coisa que "aberto", e pintar os
+/// dois de verde esconde justamente a diferença que faz alguém sair de casa
+/// agora ou desistir.
+enum StatusTone { aberto, fechandoEmBreve, fechado, abrindoEmBreve, desconhecido }
+
+StatusTone toneFor(OpenStatus status, DateTime now) {
+  final changesAt = status.changesAt;
+  if (changesAt == null) {
+    return status.isOpen ? StatusTone.aberto : StatusTone.desconhecido;
+  }
+  // Um lugar de 24 horas "fecha" à meia-noite e reabre no mesmo instante;
+  // avisar que ele está acabando seria falso.
+  if (status.allDay) return StatusTone.aberto;
+
+  final faltam = changesAt.difference(now).inMinutes;
+  if (faltam > minutosDeAviso) {
+    return status.isOpen ? StatusTone.aberto : StatusTone.fechado;
+  }
+  return status.isOpen ? StatusTone.fechandoEmBreve : StatusTone.abrindoEmBreve;
+}
+
+/// `20 min`, `1 min`.
+String _minutos(int n) => n <= 1 ? '1 min' : '$n min';
+
 /// A frase principal do cartao.
 ///
 /// Exemplos: `Aberto até às 18:00`, `Fechado · abre amanhã às 09:00`,
@@ -58,6 +90,11 @@ String statusLine(OpenStatus status, DateTime now) {
   if (status.isOpen) {
     if (status.allDay) return 'Aberto · 24 horas';
     if (changesAt == null) return 'Aberto';
+
+    // Perto do fim, o que importa é quanto falta, não a que horas fecha.
+    final faltam = changesAt.difference(now).inMinutes;
+    if (faltam <= minutosDeAviso) return 'Fecha em ${_minutos(faltam)}';
+
     final days = daysBetween(now, changesAt);
     // Um turno que vira a noite fecha "amanhã" no calendario, mas quem le
     // esta dentro da mesma noite — dizer o dia so confunde.
@@ -66,6 +103,9 @@ String statusLine(OpenStatus status, DateTime now) {
   }
 
   if (changesAt == null) return 'Horário não cadastrado';
+
+  final faltam = changesAt.difference(now).inMinutes;
+  if (faltam <= minutosDeAviso) return 'Abre em ${_minutos(faltam)}';
 
   final days = daysBetween(now, changesAt);
   if (days == 0) return 'Fechado · abre às ${clock(changesAt)}';
