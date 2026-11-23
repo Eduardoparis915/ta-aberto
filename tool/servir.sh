@@ -10,10 +10,12 @@
 set -e
 cd "$(dirname "$0")/.."
 export PATH="$HOME/development/flutter/bin:$PATH"
-PORTA=842
+PORTA=8420
 
 if [ "$1" = "--build" ]; then
-  flutter build web --release 2>&1 | tr '\r' '\n' | tail -1
+  # Sem service worker: ele serviria o build anterior do cache,
+  # e o quadro mostraria sempre a versão velha.
+  flutter build web --release --pwa-strategy=none 2>&1 | tr '\r' '\n' | tail -1
 fi
 
 [ -d build/web ] || { echo "sem build/web — rode com --build"; exit 1; }
@@ -34,10 +36,12 @@ PATCH
 cp tool/preview.html build/web/preview.html
 date +%s > build/web/carimbo.txt      # é o que a página observa
 
-if ! curl -sf -o /dev/null "http://localhost:$PORTA/carimbo.txt" 2>/dev/null; then
+if true; then
   lsof -ti tcp:$PORTA 2>/dev/null | xargs kill 2>/dev/null || true
   sleep 1
-  (cd build/web && nohup python3 -m http.server $PORTA >/dev/null 2>&1 & disown) 2>/dev/null
+  # setsid-like: sem o `< /dev/null` e o redirecionamento completo, quem
+# chama o script continua preso ao servidor.
+(cd build/web && nohup python3 ../../tool/servidor.py $PORTA </dev/null >/dev/null 2>&1 &) 
   sleep 2
 fi
 curl -sf -o /dev/null "http://localhost:$PORTA/preview.html" \
