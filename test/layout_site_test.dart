@@ -6,6 +6,7 @@ import 'package:ta_aberto/data/local_store.dart';
 import 'package:ta_aberto/data/place_repository.dart';
 import 'package:ta_aberto/data/review_repository.dart';
 import 'package:ta_aberto/data/seed_data.dart';
+import 'package:ta_aberto/ui/place_detail_page.dart';
 import 'package:ta_aberto/ui/places_page.dart';
 
 /// O produto é um site: numa tela larga ele precisa usar a largura, e as
@@ -130,5 +131,54 @@ void main() {
     final cartao = direitaDoUltimoCartao(tester);
     expect(cartao, lessThan(2000),
         reason: 'num monitor ultralargo a leitura não deve atravessar a tela');
+  });
+
+  testWidgets('a página de um lugar também alinha as ações com o conteúdo',
+      (tester) async {
+    final state = await montar();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(Center(
+      child: SizedBox(
+        width: 1440,
+        height: 900,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(1440, 900)),
+          child: MaterialApp(
+            home: PlaceDetailPage(state: state, placeId: 'ex-pal-02'),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final apagar = tester.getRect(find.byTooltip('Apagar'));
+    final tabela = tester.getRect(find.text('segunda-feira'));
+    expect(apagar.right, greaterThan(tabela.right),
+        reason: 'as ações paravam no meio da barra, longe da borda');
+    expect(find.byTooltip('Voltar'), findsOneWidget,
+        reason: 'sem voltar, a página de um lugar tira a pessoa do site');
+  });
+
+  testWidgets('num monitor, o lugar abre em duas colunas', (tester) async {
+    final state = await montar();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(Center(
+      child: SizedBox(
+        width: 1440,
+        height: 900,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(1440, 900)),
+          child: MaterialApp(
+            home: PlaceDetailPage(state: state, placeId: 'ex-pal-02'),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final nome = tester.getRect(find.text('Bar do Tatu'));
+    final horarios = tester.getRect(find.text('Horários'));
+    expect(horarios.left, greaterThan(nome.right),
+        reason: 'os horários ficam ao lado da identidade, não embaixo');
   });
 }

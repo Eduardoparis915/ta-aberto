@@ -145,6 +145,25 @@ void main() {
         const Size(820, 640), 'lista-desktop.png');
   });
 
+  testWidgets('detalhe num monitor', (tester) async {
+    final state = await buildState(reviews: [
+      Review(
+        id: 'r1',
+        placeId: 'ex-pal-02',
+        stars: 5,
+        comment: 'Melhor lugar da cidade.',
+        createdAt: DateTime(2026, 11, 10),
+      ),
+    ]);
+    await shoot(
+      tester,
+      PlaceDetailPage(state: state, placeId: 'ex-pal-02'),
+      state,
+      const Size(1440, 900),
+      'detalhe-monitor.png',
+    );
+  });
+
   // O alvo é um site: um monitor comum é a primeira tela, não um caso raro.
   testWidgets('site num monitor', (tester) async {
     final state = await buildState();

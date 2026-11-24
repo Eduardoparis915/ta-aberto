@@ -135,33 +135,41 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: state,
-      builder: (context, _) {
-        final place = state.places.byId(widget.placeId);
-        if (place == null) {
-          return Scaffold(
-            appBar: AppBar(),
-            body: const EmptyState(
-              icon: Icons.not_interested,
-              title: 'Lugar não encontrado',
-              message: 'Ele pode ter sido apagado.',
-            ),
-          );
-        }
-        return _build(context, place);
-      },
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, limites) {
+          final place = state.places.byId(widget.placeId);
+          if (place == null) {
+            return Scaffold(
+              appBar: BarraDoSite(
+                  titulo: 'Tá Aberto?', largura: limites.maxWidth),
+              body: const EmptyState(
+                icon: Icons.not_interested,
+                title: 'Lugar não encontrado',
+                message: 'Ele pode ter sido apagado.',
+              ),
+            );
+          }
+          return _build(context, place, limites.maxWidth);
+        },
+      ),
     );
   }
 
-  Widget _build(BuildContext context, Place place) {
-    final theme = Theme.of(context);
+  Widget _build(BuildContext context, Place place, double largura) {
     final now = state.now;
-    final status = place.statusAt(now);
     final reviews = state.reviews.forPlace(place.id);
     final summary = RatingSummary.of(reviews);
+    final duasColunas = largura >= bpDuasColunasPagina;
+
+    final identidade = _identidade(context, place, now);
+    final horarios = _blocoHorarios(context, place, now);
+    final avaliacoes = _blocoAvaliacoes(context, place, reviews, summary);
 
     return Scaffold(
-      appBar: AppBar(
-        actions: [
+      appBar: BarraDoSite(
+        titulo: 'Tá Aberto?',
+        largura: largura,
+        acoes: [
           IconButton(
             tooltip: 'Editar',
             onPressed: () => _edit(place),
@@ -174,170 +182,221 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
           ),
         ],
       ),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              Row(
-                children: [
-                  PlaceAvatar(kind: place.kind, size: 54),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          place.name,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            height: 1.15,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            Text(
-                              place.kind.label,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            if (place.isExample) ...[
-                              const SizedBox(width: 8),
-                              const ExampleChip(),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OpenBadge(status: status, now: now),
-              ),
-              if (place.isExample) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Este lugar é inventado — serve só para o app ter o que '
-                  'mostrar. Use "Editar" para trocar pelos dados de um lugar '
-                  'de verdade.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              if (place.phone != null || place.address.isNotEmpty) ...[
-                Row(
-                  spacing: 10,
-                  children: [
-                    if (place.phone != null)
-                      BotaoAcao(
-                        icone: Icons.phone_outlined,
-                        rotulo: 'Ligar',
-                        aoTocar: () => _ligar(place),
-                      ),
-                    BotaoAcao(
-                      icone: Icons.map_outlined,
-                      rotulo: 'Ver no mapa',
-                      aoTocar: () => _mapa(place),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (place.address.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+          constraints: const BoxConstraints(maxWidth: larguraMaximaDoSite),
+          child: duasColunas
+              // Numa tela larga os horários sobem para o lado da identidade,
+              // em vez de empurrarem as avaliações para fora da vista.
+              ? SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.place_outlined,
-                          size: 17, color: theme.colorScheme.onSurfaceVariant),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 400, child: identidade),
+                      const SizedBox(width: 32),
                       Expanded(
-                        child: Text(place.address,
-                            style: theme.textTheme.bodyMedium),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            horarios,
+                            const SizedBox(height: 32),
+                            avaliacoes,
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              if (place.phone != null)
-                Row(
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
                   children: [
-                    Icon(Icons.phone_outlined,
-                        size: 17, color: theme.colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Text(place.phone!, style: theme.textTheme.bodyMedium),
+                    identidade,
+                    const SizedBox(height: 26),
+                    horarios,
+                    const SizedBox(height: 30),
+                    avaliacoes,
                   ],
                 ),
-              const SizedBox(height: 24),
-              Text('Horários',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              _hoursTable(context, place, now),
-              const SizedBox(height: 28),
-              Row(
+        ),
+      ),
+    );
+  }
+
+  Widget _identidade(BuildContext context, Place place, DateTime now) {
+    final theme = Theme.of(context);
+    final status = place.statusAt(now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            PlaceAvatar(kind: place.kind, size: 54),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Avaliações',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  FilledButton.tonalIcon(
-                    onPressed: () => _review(place),
-                    icon: const Icon(Icons.star_outline, size: 18),
-                    label: const Text('Avaliar'),
+                  Text(
+                    place.name,
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700, height: 1.15),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Text(place.kind.label,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          )),
+                      if (place.isExample) ...[
+                        const SizedBox(width: 8),
+                        const ExampleChip(),
+                      ],
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              if (!summary.hasRatings)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'Ainda sem avaliações. O app não traz nota de fábrica — '
-                    'a primeira nota deste lugar vai ser a sua.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                )
-              else ...[
-                Row(
-                  children: [
-                    Text(
-                      summary.average.toStringAsFixed(1),
-                      style: theme.textTheme.headlineMedium,
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Stars(value: summary.average, size: 18),
-                        Text(
-                          '${summary.count} '
-                          '${summary.count == 1 ? "avaliação" : "avaliações"}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OpenBadge(status: status, now: now),
+        ),
+        if (place.isExample) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Este lugar é inventado — serve só para o app ter o que mostrar. '
+            'Use "Editar" para trocar pelos dados de um lugar de verdade.',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+        if (place.phone != null || place.address.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Row(
+            spacing: 10,
+            children: [
+              if (place.phone != null)
+                BotaoAcao(
+                  icone: Icons.phone_outlined,
+                  rotulo: 'Ligar',
+                  aoTocar: () => _ligar(place),
                 ),
-                const SizedBox(height: 12),
-                for (final r in reviews) _reviewTile(context, r),
-              ],
+              BotaoAcao(
+                icone: Icons.map_outlined,
+                rotulo: 'Ver no mapa',
+                aoTocar: () => _mapa(place),
+              ),
             ],
           ),
+        ],
+        const SizedBox(height: 16),
+        if (place.address.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.place_outlined,
+                    size: 17, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child:
+                      Text(place.address, style: theme.textTheme.bodyMedium),
+                ),
+              ],
+            ),
+          ),
+        if (place.phone != null)
+          Row(
+            children: [
+              Icon(Icons.phone_outlined,
+                  size: 17, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Text(place.phone!, style: theme.textTheme.bodyMedium),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _blocoHorarios(BuildContext context, Place place, DateTime now) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Horários',
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        _hoursTable(context, place, now),
+      ],
+    );
+  }
+
+  Widget _blocoAvaliacoes(BuildContext context, Place place,
+      List<Review> reviews, RatingSummary summary) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Text('Avaliações',
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const Spacer(),
+            FilledButton.tonalIcon(
+              onPressed: () => _review(place),
+              icon: const Icon(Icons.star_outline, size: 18),
+              label: const Text('Avaliar'),
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: 12),
+        if (!summary.hasRatings)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Ainda sem avaliações. O app não traz nota de fábrica — '
+              'a primeira nota deste lugar vai ser a sua.',
+              style: theme.textTheme.bodyMedium,
+            ),
+          )
+        else ...[
+          Row(
+            children: [
+              Text(summary.average.toStringAsFixed(1),
+                  style: theme.textTheme.headlineMedium),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stars(value: summary.average, size: 18),
+                  Text(
+                    '${summary.count} '
+                    '${summary.count == 1 ? "avaliação" : "avaliações"}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final r in reviews) _reviewTile(context, r),
+        ],
+      ],
     );
   }
 

@@ -281,3 +281,78 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+
+/// A largura máxima do conteúdo em qualquer página do site.
+const double larguraMaximaDoSite = 1320;
+
+/// Onde uma página interna passa a usar duas colunas.
+const double bpDuasColunasPagina = 920;
+
+/// A barra do topo das páginas internas.
+///
+/// Repete o nome do site e o botão de voltar. Sem ela, abrir um lugar tirava
+/// a pessoa do site: a página chegava sem cabeçalho, com dois ícones soltos
+/// num canto e nada dizendo onde ela estava.
+class BarraDoSite extends StatelessWidget implements PreferredSizeWidget {
+  final String titulo;
+  final List<Widget> acoes;
+  final double largura;
+
+  const BarraDoSite({
+    super.key,
+    required this.titulo,
+    required this.largura,
+    this.acoes = const [],
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(60);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: largura < larguraMaximaDoSite ? largura : larguraMaximaDoSite,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Voltar',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  const SizedBox(width: 2),
+                  // Teto, e não Flexible: com flex o título divide o espaço
+                  // livre com o Spacer e as ações param no meio da barra.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Text(
+                      titulo,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const Spacer(),
+                  ...acoes,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
