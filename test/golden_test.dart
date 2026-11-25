@@ -15,6 +15,7 @@ import 'package:ta_aberto/data/seed_data.dart';
 import 'package:ta_aberto/domain/review.dart';
 import 'package:ta_aberto/main.dart';
 import 'package:ta_aberto/ui/place_detail_page.dart';
+import 'package:ta_aberto/ui/place_form_page.dart';
 import 'package:ta_aberto/ui/places_page.dart';
 
 /// Retratos da interface, para olhar o resultado em vez de imaginar.
@@ -162,6 +163,12 @@ void main() {
       const Size(1440, 900),
       'detalhe-monitor.png',
     );
+  });
+
+  testWidgets('cadastro num monitor', (tester) async {
+    final state = await buildState();
+    await shoot(tester, PlaceFormPage(state: state), state,
+        const Size(1440, 1000), 'cadastro-monitor.png');
   });
 
   // O alvo é um site: um monitor comum é a primeira tela, não um caso raro.

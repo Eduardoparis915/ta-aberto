@@ -86,6 +86,11 @@ sem acento.
   só `view.physicalSize`) estavam erradas. Guarde o resultado numa variável e
   reuse: `seedCache ??= await SeedData.load()`. Com isso os cinco retratos
   saem numa chamada só, em ~6s.
+- **`find.byType` compara o tipo exato, e `FilledButton.icon` devolve uma
+  subclasse.** `find.byType(FilledButton)` acha zero widgets quando o botão
+  foi criado pelo construtor `.icon`, porque o tipo em árvore é
+  `_FilledButtonWithIcon`. Use
+  `find.byWidgetPredicate((w) => w is FilledButton)`.
 - **Um teste que muda o tamanho da janela usa `setUpAll` para fixá-la no
   maior tamanho** e recorta cada caso com `SizedBox` + `MediaQuery`
   (`test/layout_site_test.dart`). Mexer em `view.physicalSize` dentro de cada
@@ -146,6 +151,14 @@ sem acento.
   tela inteira ficava esverdeada e o cartão sumia no fundo. `AppTheme` fixa um
   fundo neutro e deixa a cor para o que precisa ser visto: o estado de aberto
   e o tipo do lugar.
+- **Toda página usa `BarraDoSite`, e nenhuma começa pela tela estreita.**
+  A lista, a página de um lugar e o cadastro têm o mesmo cabeçalho (voltar e
+  nome do site) e passam a duas colunas a partir de 920px. Uma página interna
+  sem cabeçalho tira a pessoa do site: chega com dois ícones soltos num canto
+  e nada dizendo onde ela está.
+- **Um botão de ponta a ponta num monitor lê como rodapé.** O "Cadastrar
+  lugar" ficava numa faixa da largura da janela. Em coluna única ele continua
+  fixo embaixo, ao alcance do polegar; na tela larga acompanha o formulário.
 - **A lista vem em dois grupos, "ABERTOS AGORA" e "FECHADOS".** Quinze
   cartões iguais em fila obrigam a ler o selo de cada um para responder a
   pergunta que dá nome ao app. O contador vive no título do grupo, onde

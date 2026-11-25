@@ -7,6 +7,7 @@ import 'package:ta_aberto/data/place_repository.dart';
 import 'package:ta_aberto/data/review_repository.dart';
 import 'package:ta_aberto/data/seed_data.dart';
 import 'package:ta_aberto/ui/place_detail_page.dart';
+import 'package:ta_aberto/ui/place_form_page.dart';
 import 'package:ta_aberto/ui/places_page.dart';
 
 /// O produto é um site: numa tela larga ele precisa usar a largura, e as
@@ -180,5 +181,60 @@ void main() {
     final horarios = tester.getRect(find.text('Horários'));
     expect(horarios.left, greaterThan(nome.right),
         reason: 'os horários ficam ao lado da identidade, não embaixo');
+  });
+
+  testWidgets('o cadastro num monitor separa dados e horários em colunas',
+      (tester) async {
+    final state = await montar();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(Center(
+      child: SizedBox(
+        width: 1440,
+        height: 1000,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(1440, 1000)),
+          child: MaterialApp(home: PlaceFormPage(state: state)),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final nome = tester.getRect(find.widgetWithText(TextFormField, 'Nome do lugar *'));
+    final horarios = tester.getRect(find.text('Horários'));
+    expect(horarios.left, greaterThan(nome.right),
+        reason: 'os horários ficam ao lado dos dados, não abaixo deles');
+
+    // Um botão de ponta a ponta num monitor lê como rodapé, não como botão.
+    final botao = tester.getRect(find.ancestor(
+      of: find.text('Cadastrar lugar'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    ).first);
+    expect(botao.width, lessThan(500));
+    expect(find.byTooltip('Voltar'), findsOneWidget);
+  });
+
+  testWidgets('no celular o cadastro empilha e o botão fica fixo embaixo',
+      (tester) async {
+    final state = await montar();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(Center(
+      child: SizedBox(
+        width: 400,
+        height: 900,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(400, 900)),
+          child: MaterialApp(home: PlaceFormPage(state: state)),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final nome = tester.getRect(find.widgetWithText(TextFormField, 'Nome do lugar *'));
+    final botao = tester.getRect(find.ancestor(
+      of: find.text('Cadastrar lugar'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    ).first);
+    expect(botao.top, greaterThan(nome.bottom),
+        reason: 'na tela estreita o botão fica embaixo, ao alcance do polegar');
   });
 }

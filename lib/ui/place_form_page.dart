@@ -5,6 +5,7 @@ import '../data/local_store.dart';
 import '../domain/opening_hours.dart';
 import '../domain/place.dart';
 import 'format.dart';
+import 'widgets.dart';
 
 const List<int> _week = [
   DateTime.monday,
@@ -148,122 +149,189 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cities = widget.state.cities;
+    return LayoutBuilder(
+      builder: (context, limites) => _build(context, limites.maxWidth),
+    );
+  }
+
+  Widget _build(BuildContext context, double largura) {
+    final duasColunas = largura >= bpDuasColunasPagina;
+    final dados = _camposDoLugar(context);
+    final horarios = _camposDeHorario(context);
+    final botao = _botaoSalvar(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Editar lugar' : 'Novo lugar'),
+      appBar: BarraDoSite(
+        titulo: _isEditing ? 'Editar lugar' : 'Novo lugar',
+        largura: largura,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-              children: [
-                TextFormField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome do lugar *',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'O nome é obrigatório'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<PlaceKind>(
-                  initialValue: _kind,
-                  decoration: const InputDecoration(
-                    labelText: 'Tipo',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final k in PlaceKind.values)
-                      DropdownMenuItem(value: k, child: Text(k.label)),
-                  ],
-                  onChanged: (k) => setState(() => _kind = k ?? _kind),
-                ),
-                const SizedBox(height: 14),
-                if (cities.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    initialValue:
-                        cities.any((c) => c.id == _cityId) ? _cityId : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Cidade',
-                      border: OutlineInputBorder(),
+      // Em coluna única o botão fica fixo embaixo, ao alcance do polegar.
+      // Na tela larga ele acompanha o formulário: uma faixa de ponta a ponta
+      // num monitor não parece um botão, parece um rodapé.
+      bottomNavigationBar: duasColunas
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: botao,
+              ),
+            ),
+      body: Form(
+        key: _formKey,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: larguraMaximaDoSite),
+            child: duasColunas
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 40),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 420,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              dados,
+                              const SizedBox(height: 26),
+                              botao,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 36),
+                        // Teto na coluna de horários: esticada por um monitor
+                        // inteiro, cada linha vira um vão entre o dia e o
+                        // botão de somar.
+                        Expanded(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 560),
+                            child: horarios,
+                          ),
+                        ),
+                      ],
                     ),
-                    items: [
-                      for (final c in cities)
-                        DropdownMenuItem(value: c.id, child: Text(c.label)),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      dados,
+                      const SizedBox(height: 26),
+                      horarios,
                     ],
-                    onChanged: (id) => setState(() => _cityId = id ?? _cityId),
                   ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _address,
-                  decoration: const InputDecoration(
-                    labelText: 'Endereço',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Telefone',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 26),
-                Text('Horários', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Toque em + para marcar a hora de abrir e a de fechar. '
-                  'Se fechar for antes de abrir, o app entende que vira a '
-                  'noite — como um bar que fecha às 02:00.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                for (final day in _week) _dayRow(context, day),
-                if (widget.existing?.isExample == true) ...[
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.tertiaryContainer
-                          .withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Este lugar veio marcado como EXEMPLO. Ao salvar, a '
-                      'marca sai — o app passa a tratá-lo como um lugar real '
-                      'conferido por você.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _botaoSalvar(BuildContext context) => FilledButton.icon(
+        onPressed: _save,
+        icon: const Icon(Icons.check),
+        label: Text(_isEditing ? 'Salvar alterações' : 'Cadastrar lugar'),
+      );
+
+  Widget _camposDoLugar(BuildContext context) {
+    final theme = Theme.of(context);
+    final cities = widget.state.cities;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextFormField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Nome do lugar *',
+            border: OutlineInputBorder(),
+          ),
+          validator: (v) =>
+              (v == null || v.trim().isEmpty) ? 'O nome é obrigatório' : null,
+        ),
+        const SizedBox(height: 14),
+        DropdownButtonFormField<PlaceKind>(
+          initialValue: _kind,
+          decoration: const InputDecoration(
+            labelText: 'Tipo',
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            for (final k in PlaceKind.values)
+              DropdownMenuItem(value: k, child: Text(k.label)),
+          ],
+          onChanged: (k) => setState(() => _kind = k ?? _kind),
+        ),
+        const SizedBox(height: 14),
+        if (cities.isNotEmpty)
+          DropdownButtonFormField<String>(
+            initialValue: cities.any((c) => c.id == _cityId) ? _cityId : null,
+            decoration: const InputDecoration(
+              labelText: 'Cidade',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              for (final c in cities)
+                DropdownMenuItem(value: c.id, child: Text(c.label)),
+            ],
+            onChanged: (id) => setState(() => _cityId = id ?? _cityId),
+          ),
+        const SizedBox(height: 14),
+        TextFormField(
+          controller: _address,
+          decoration: const InputDecoration(
+            labelText: 'Endereço',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(
+            labelText: 'Telefone',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        if (widget.existing?.isExample == true) ...[
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Este lugar veio marcado como EXEMPLO. Ao salvar, a marca sai — '
+              'o app passa a tratá-lo como um lugar real conferido por você.',
+              style: theme.textTheme.bodySmall,
             ),
           ),
+        ],
+      ],
+    );
+  }
+
+  Widget _camposDeHorario(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Horários',
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(
+          'Toque em + para marcar a hora de abrir e a de fechar. Se fechar for '
+          'antes de abrir, o app entende que vira a noite — como um bar que '
+          'fecha às 02:00.',
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.check),
-            label: Text(_isEditing ? 'Salvar alterações' : 'Cadastrar lugar'),
-          ),
-        ),
-      ),
+        const SizedBox(height: 12),
+        for (final day in _week) _dayRow(context, day),
+      ],
     );
   }
 
@@ -283,7 +351,7 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 96,
+              width: 104,
               child: Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
