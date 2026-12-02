@@ -5,6 +5,7 @@
 library;
 
 import '../domain/opening_hours.dart';
+import '../domain/texto.dart';
 
 String _twoDigits(int n) => n.toString().padLeft(2, '0');
 
@@ -113,18 +114,6 @@ String statusLine(OpenStatus status, DateTime now) {
   return 'Fechado · abre ${weekdayLong(changesAt.weekday)} às ${clock(changesAt)}';
 }
 
-const String _accented = 'aaaaaeeeeiiiiooooouuuucn';
-const String _accents = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
-
-/// Tira acento e caixa para a busca.
-///
-/// Quem procura "cafe" tem que achar "Café Araucária" e quem digita "açai"
-/// tem que achar "Açaí do Parque" — ninguem acentua ao buscar no celular.
-String deaccent(String text) {
-  final out = StringBuffer();
-  for (final ch in text.toLowerCase().split('')) {
-    final i = _accents.indexOf(ch);
-    out.write(i >= 0 ? _accented[i] : ch);
-  }
-  return out.toString();
-}
+/// Tira acento e caixa para a busca. Mora em `domain/texto.dart`, porque o
+/// mesmo cálculo monta os endereços das páginas.
+String deaccent(String text) => semAcento(text);

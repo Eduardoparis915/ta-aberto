@@ -1,10 +1,16 @@
-"""Servidor do preview, sem cache.
+"""Servidor do preview: sem cache, e com volta para a página.
 
-O `http.server` padrão responde 304 para o que o navegador já tem, e o
-Flutter ainda instala um service worker que serve tudo do cache. Juntos,
-eles fazem o quadro mostrar o build anterior para sempre — que é o
-contrário do que um preview existe para fazer.
+Duas coisas que o `http.server` padrão não faz e o site precisa:
+
+1. **Sem cache.** Ele responde 304 para o que o navegador já tem, e o
+   Flutter ainda instala um service worker que serve tudo do cache. Juntos,
+   fazem o quadro mostrar o build anterior para sempre.
+2. **Volta para a página.** Com endereços de verdade (`/palmas-pr`), um
+   recarregar pede esse caminho ao servidor, que não tem arquivo nenhum
+   ali. Sem devolver o `index.html`, a URL fica bonita e quebrada —
+   funciona ao navegar e dá 404 ao recarregar ou ao colar o link.
 """
+import os
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -21,6 +27,14 @@ class SemCache(SimpleHTTPRequestHandler):
         if keyword == 'Last-Modified':
             return
         super().send_header(keyword, value)
+
+    def send_head(self):
+        # Um caminho sem extensão e sem arquivo é uma rota do site, não um
+        # arquivo perdido: devolve a página e deixa o roteador decidir.
+        caminho = self.translate_path(self.path)
+        if not os.path.exists(caminho) and not os.path.splitext(self.path)[1]:
+            self.path = '/index.html'
+        return super().send_head()
 
     def log_message(self, *args):
         pass

@@ -100,6 +100,35 @@ sem acento.
 - **Um retrato que nunca falha não serve.** Troque uma cor em `theme.dart`,
   rode sem `--update-goldens` e veja ficar vermelho antes de confiar nele.
 
+## Os endereços do site
+
+`/palmas-pr` é a cidade, `/palmas-pr/bar-do-tatu` é um lugar,
+`/palmas-pr/bar-do-tatu/editar` abre ele para corrigir. Com isso o botão
+voltar do navegador funciona, um lugar pode ser mandado por mensagem e
+recarregar a página cai onde a pessoa estava.
+
+- **A URL manda na cidade escolhida.** Entrar num endereço de outra cidade
+  troca a cidade do app, nunca o contrário. Duas fontes de verdade para a
+  mesma escolha discordariam na primeira vez que alguém colasse um link.
+- **A mesma função monta o link e lê o link.** `segmentoDoLugar` e
+  `lugarPorSegmento` vivem em `domain/rotas.dart`, puras, e há um teste de
+  ida e volta sobre todos os nomes difíceis: todo link que o site escreve é
+  um link que o site sabe abrir.
+- **O nome vira endereço, mas nem sempre dá.** Cai no id quando dois lugares
+  da cidade têm o mesmo nome (abrir "um deles" seria escolher no escuro),
+  quando o nome vira um segmento reservado (`Novo` roubaria `/cidade/novo`,
+  a tela de cadastro) ou quando não sobra letra nenhuma. `segmentosReservados`
+  fecha um lado e a ordem das rotas no `GoRouter` fecha o outro.
+- **O id continua abrindo depois de um rename.** A resolução tenta o id
+  primeiro: um link guardado por alguém não morre porque o dono corrigiu o
+  nome do bar.
+- **`usePathUrlStrategy()` exige o servidor devolvendo a página.** Sem isso a
+  URL fica bonita e quebrada: funciona ao navegar e dá 404 ao recarregar ou
+  ao colar. `tool/servidor.py` devolve `index.html` para qualquer caminho sem
+  extensão que não seja um arquivo.
+- **O `GoRouter` é criado uma vez, no `initState`.** Recriá-lo a cada build
+  joga a pessoa de volta para a primeira página a cada mudança de estado.
+
 ## Decisoes de registro
 
 - **O dominio nao conhece tela, arquivo nem rede.** `lib/domain/` e Dart puro.

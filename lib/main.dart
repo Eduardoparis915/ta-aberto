@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+
+import 'package:go_router/go_router.dart';
 
 import 'app_state.dart';
 import 'data/local_store.dart';
 import 'data/place_repository.dart';
 import 'data/review_repository.dart';
 import 'data/seed_data.dart';
-import 'ui/clock_ticker.dart';
+import 'ui/roteador.dart';
 import 'ui/theme.dart';
-import 'ui/places_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Endereços de verdade, sem `#` no meio. Exige que o servidor devolva a
+  // página para qualquer caminho — ver tool/servidor.py.
+  usePathUrlStrategy();
 
   final store = await LocalStore.open();
   final seed = await SeedData.load();
@@ -50,7 +55,7 @@ ThemeMode themeModeFromUrl() {
   }
 }
 
-class TaAbertoApp extends StatelessWidget {
+class TaAbertoApp extends StatefulWidget {
   final AppState? state;
 
   /// Usado so pelos retratos de tela: monta o mesmo tema em volta de uma
@@ -70,22 +75,44 @@ class TaAbertoApp extends StatelessWidget {
         forcedBrightness = brightness;
 
   @override
+  State<TaAbertoApp> createState() => _TaAbertoAppState();
+}
+
+class _TaAbertoAppState extends State<TaAbertoApp> {
+  GoRouter? _roteador;
+
+  @override
+  void initState() {
+    super.initState();
+    // Um roteador por vida do app: recriá-lo a cada build jogaria a pessoa
+    // de volta para a primeira página a cada mudança de estado.
+    final state = widget.state;
+    if (state != null) _roteador = criarRoteador(state);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final forcedBrightness = widget.forcedBrightness;
+    final child = widget.child;
+    if (child != null) {
+      return MaterialApp(
+        title: 'Tá Aberto?',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: forcedBrightness == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light,
+        home: child,
+      );
+    }
+    return MaterialApp.router(
       title: 'Tá Aberto?',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: forcedBrightness == Brightness.dark
-          ? ThemeMode.dark
-          : (forcedBrightness == Brightness.light
-              ? ThemeMode.light
-              : themeModeFromUrl()),
-      home: child ??
-          ClockTicker(
-            state: state!,
-            child: PlacesPage(state: state!),
-          ),
+      themeMode: themeModeFromUrl(),
+      routerConfig: _roteador!,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../app_state.dart';
 import '../data/local_store.dart';
@@ -6,7 +7,7 @@ import '../domain/place.dart';
 import 'acoes.dart';
 import '../domain/review.dart';
 import 'format.dart';
-import 'place_form_page.dart';
+import 'roteador.dart';
 import 'widgets.dart';
 
 const List<int> _week = [
@@ -36,14 +37,9 @@ class PlaceDetailPage extends StatefulWidget {
 class _PlaceDetailPageState extends State<PlaceDetailPage> {
   AppState get state => widget.state;
 
-  Future<void> _edit(Place place) async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => PlaceFormPage(state: state, existing: place),
-      ),
-    );
-    if (saved == true && mounted) state.refreshNow();
-  }
+  void _edit(Place place) => context.push(
+        Links.editar(place, state.city, state.places.inCity(place.cityId)),
+      );
 
   Future<void> _delete(Place place) async {
     final ok = await showDialog<bool>(
@@ -79,7 +75,8 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
     if (!mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    // O lugar deixou de existir: o endereço dele também.
+    context.go(Links.cidade(state.city!));
     messenger.showSnackBar(SnackBar(
       content: Text('${place.name} apagado.'),
       duration: const Duration(seconds: 6),

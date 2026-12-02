@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../app_state.dart';
 import '../data/local_store.dart';
 import '../domain/city.dart';
 import '../domain/place.dart';
 import '../domain/review.dart';
-import 'dados_page.dart';
-import 'place_detail_page.dart';
-import 'place_form_page.dart';
+import 'roteador.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -43,20 +42,9 @@ class _PlacesPageState extends State<PlacesPage> {
     super.dispose();
   }
 
-  Future<void> _openForm({Place? existing}) async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => PlaceFormPage(state: state, existing: existing),
-      ),
-    );
-    if (saved == true && mounted) state.refreshNow();
-  }
+  void _openForm() => context.push(Links.novo(state.city));
 
-  Future<void> _abrirDados() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => DadosPage(state: state)));
-    if (mounted) state.refreshNow();
-  }
+  void _abrirDados() => context.push(Links.dados);
 
   static const String _novaCidade = '\u0000nova';
 
@@ -103,7 +91,11 @@ class _PlacesPageState extends State<PlacesPage> {
       await _cadastrarCidade();
       return;
     }
-    if (chosen != null) await state.setCity(chosen);
+    if (chosen != null) {
+      final cidade = state.places.cityById(chosen);
+      // A URL é quem manda na cidade: navegar já troca o estado.
+      if (cidade != null && mounted) context.go(Links.cidade(cidade));
+    }
   }
 
   Future<void> _cadastrarCidade() async {
@@ -113,7 +105,7 @@ class _PlacesPageState extends State<PlacesPage> {
     );
     if (cidade == null) return;
     await state.salvarCidade(cidade);
-    await state.setCity(cidade.id);
+    if (mounted) context.go(Links.cidade(cidade));
   }
 
   Future<void> _confirmHideExamples() async {
@@ -287,17 +279,9 @@ class _PlacesPageState extends State<PlacesPage> {
                     rating: ratings[place.id] ?? RatingSummary.none,
                     favorito: state.favoritos.contains(place.id),
                     aoFavoritar: () => state.alternarFavorito(place.id),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => PlaceDetailPage(
-                            state: state,
-                            placeId: place.id,
-                          ),
-                        ),
-                      );
-                      if (mounted) state.refreshNow();
-                    },
+                    onTap: () => context.push(
+                      Links.lugar(place, state.city, state.visible),
+                    ),
                   );
                 },
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../app_state.dart';
 import '../data/local_store.dart';
@@ -139,7 +140,12 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
     await widget.state.savePlace(place);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop(true);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      // Entrou direto pelo endereço de cadastro: não há para onde voltar.
+      context.go('/');
+    }
     messenger.showSnackBar(SnackBar(
       content: Text(_isEditing
           ? '${place.name} atualizado.'
