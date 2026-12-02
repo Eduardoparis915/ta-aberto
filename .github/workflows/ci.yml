@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Um push novo substitui o anterior: nada se aprende terminando uma rodada
+# contra um commit que já ficou para trás.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portao:
+    name: analyze · test · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # A versão é a mesma da máquina de desenvolvimento, e é exata de
+      # propósito: o Dart 3.11 em diante exige macOS 14, então aqui e lá
+      # precisam concordar sobre qual Flutter está rodando.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.10'
+          channel: stable
+          cache: true
+
+      - name: Dependências
+        run: flutter pub get
+
+      - name: Análise estática
+        run: flutter analyze
+
+      # Os retratos de tela comparam pixel a pixel e dependem da máquina que
+      # renderiza; num runner Linux eles falhariam por diferença de fonte, não
+      # por regressão. Ficam fora daqui e são conferidos no desenvolvimento.
+      - name: Testes
+        run: flutter test --exclude-tags golden
+
+      - name: Build web
+        run: flutter build web --release --pwa-strategy=none
+
+      # Um build que ninguém olha é um build que pode estar vazio. Isto falha
+      # se o artefato principal sumir ou se os dados de exemplo não forem
+      # junto — que é como o site chega sem nenhum lugar na lista.
+      - name: O build saiu inteiro?
+        run: |
+          set -e
+          test -s build/web/main.dart.js
+          test -s build/web/assets/assets/places.json
+          echo "main.dart.js: $(du -h build/web/main.dart.js | cut -f1)"
