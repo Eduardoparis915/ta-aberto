@@ -6,6 +6,7 @@ import 'package:ta_aberto/data/local_store.dart';
 import 'package:ta_aberto/data/place_repository.dart';
 import 'package:ta_aberto/data/review_repository.dart';
 import 'package:ta_aberto/data/seed_data.dart';
+import 'package:ta_aberto/ui/format.dart';
 import 'package:ta_aberto/ui/roteador.dart';
 
 /// O dono de um lugar preenche o cadastro e o lugar passa a aparecer no site.
@@ -89,7 +90,17 @@ void main() {
     await preencher(tester);
 
     // Sexta: aceita os relógios sugeridos, abre 09:00 e fecha 17:00.
-    final somarSexta = find.byTooltip('Adicionar horário').at(4);
+    // O botão é achado dentro da linha da sexta, não pela posição na lista.
+    final linhaDaSexta = find
+        .ancestor(
+          of: find.text(weekdayLong(DateTime.friday)),
+          matching: find.byType(Row),
+        )
+        .first;
+    final somarSexta = find.descendant(
+      of: linhaDaSexta,
+      matching: find.byTooltip('Adicionar horário'),
+    );
     await tester.ensureVisible(somarSexta);
     await tester.tap(somarSexta);
     await tester.pumpAndSettle();
