@@ -38,6 +38,10 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
   late String _cityId;
   late Map<int, List<TimeRange>> _hours;
 
+  /// Ligado quando alguém tenta salvar sem nenhum horário. Um lugar sem
+  /// horário aparece fechado para sempre — não responde a pergunta do site.
+  bool _faltaHorario = false;
+
   bool get _isEditing => widget.existing != null;
 
   @override
@@ -93,6 +97,7 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
     setState(() {
       _hours[weekday] = [..._hours[weekday]!, shift]
         ..sort((a, b) => a.start.compareTo(b.start));
+      _faltaHorario = false;
     });
   }
 
@@ -105,7 +110,10 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    final camposOk = _formKey.currentState!.validate();
+    final temHorario = _hours.values.any((turnos) => turnos.isNotEmpty);
+    setState(() => _faltaHorario = !temHorario);
+    if (!camposOk || !temHorario) return;
 
     final json = <String, List<String>>{};
     const keys = {
@@ -286,9 +294,13 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
         TextFormField(
           controller: _address,
           decoration: const InputDecoration(
-            labelText: 'Endereço',
+            labelText: 'Endereço *',
+            hintText: 'Rua, número e bairro',
             border: OutlineInputBorder(),
           ),
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? 'O endereço é obrigatório'
+              : null,
         ),
         const SizedBox(height: 14),
         TextFormField(
@@ -335,6 +347,14 @@ class _PlaceFormPageState extends State<PlaceFormPage> {
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
+        if (_faltaHorario) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Marque o horário de pelo menos um dia.',
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.error),
+          ),
+        ],
         const SizedBox(height: 12),
         for (final day in _week) _dayRow(context, day),
       ],
